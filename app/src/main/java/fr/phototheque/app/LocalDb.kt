@@ -113,6 +113,12 @@ class LocalDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "phototr
         for (id in ids) db.update("queue", ContentValues().apply { put("deleted", 1) }, "media_id = ?", arrayOf(id.toString()))
     }
 
+    fun sentIds(): HashSet<Long> {
+        val set = HashSet<Long>()
+        readableDatabase.rawQuery("SELECT media_id FROM queue WHERE state = 'done'", null).use { c -> while (c.moveToNext()) set.add(c.getLong(0)) }
+        return set
+    }
+
     fun forgetIgnored() {
         writableDatabase.delete("decided", "status = 'ignore'", null)
     }

@@ -31,6 +31,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         findViewById<ImageButton>(R.id.btnSettings).setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
         findViewById<MaterialButton>(R.id.btnSort).setOnClickListener { startActivity(Intent(this, SortActivity::class.java)) }
+        findViewById<MaterialButton>(R.id.btnPick).setOnClickListener { startActivity(Intent(this, PickActivity::class.java)) }
         findViewById<MaterialButton>(R.id.btnResume).setOnClickListener { startActivity(Intent(this, UploadActivity::class.java)) }
         findViewById<MaterialButton>(R.id.btnGallery).setOnClickListener { startActivity(Intent(this, GalleryActivity::class.java)) }
         findViewById<TextView>(R.id.permWarning).setOnClickListener { requestPerms() }

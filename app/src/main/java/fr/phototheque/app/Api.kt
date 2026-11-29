@@ -13,7 +13,7 @@ import java.util.UUID
 
 class ApiException(message: String, val code: Int = 0) : IOException(message)
 
-data class NamedItem(val id: Int, val name: String, val color: String = "")
+data class NamedItem(val id: Int, val name: String, val color: String = "", val kind: String = "person")
 
 data class Meta(val folders: List<NamedItem>, val tags: List<NamedItem>)
 
@@ -83,7 +83,7 @@ object Api {
     suspend fun meta(): Meta = withContext(Dispatchers.IO) {
         val j = call("GET", "/meta")
         val folders = j.getJSONArray("folders").let { a -> (0 until a.length()).map { val o = a.getJSONObject(it); NamedItem(o.getInt("id"), o.getString("name")) } }
-        val tags = j.getJSONArray("tags").let { a -> (0 until a.length()).map { val o = a.getJSONObject(it); NamedItem(o.getInt("id"), o.getString("name"), o.optString("color")) } }
+        val tags = j.getJSONArray("tags").let { a -> (0 until a.length()).map { val o = a.getJSONObject(it); NamedItem(o.getInt("id"), o.getString("name"), o.optString("color"), o.optString("kind", "person")) } }
         Meta(folders, tags)
     }
 

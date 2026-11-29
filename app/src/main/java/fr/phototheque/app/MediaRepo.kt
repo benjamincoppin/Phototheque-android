@@ -52,15 +52,34 @@ object MediaRepo {
         if (Prefs.baselineSec < 0) Prefs.baselineSec = startOfToday()
         val decided = LocalDb.get(ctx).decidedIds()
         val out = ArrayList<MediaItem>()
-        out += query(ctx, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, false, decided)
-        if (Prefs.includeVideos) out += query(ctx, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, decided)
+        out += query(ctx, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, false, decided, Prefs.baselineSec)
+        if (Prefs.includeVideos) out += query(ctx, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, decided, Prefs.baselineSec)
         out.sortBy { it.takenMs }
         return out
     }
 
+    /** Toute la galerie du téléphone, de la plus récente à la plus ancienne (pour la sélection manuelle). */
+    fun allItems(ctx: Context): List<MediaItem> {
+        if (!hasMediaAccess(ctx)) return emptyList()
+        val out = ArrayList<MediaItem>()
+        out += query(ctx, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, false, emptySet(), 0L)
+        if (Prefs.includeVideos) out += query(ctx, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, emptySet(), 0L)
+        out.sortByDescending { it.takenMs }
+        return out
+    }
+
+    /** Éléments choisis, dans l'ordre donné. */
+    fun byIds(ctx: Context, ids: LongArray): List<MediaItem> {
+        val wanted = ids.toHashSet()
+        val found = HashMap<Long, MediaItem>()
+        for (m in query(ctx, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, false, emptySet(), 0L)) if (m.id in wanted) found[m.id] = m
+        for (m in query(ctx, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, emptySet(), 0L)) if (m.id in wanted) found[m.id] = m
+        return ids.mapNotNull { found[it] }
+    }
+
     fun countNew(ctx: Context): Int = try { newItems(ctx).size } catch (e: Exception) { 0 }
 
-    private fun query(ctx: Context, collection: Uri, video: Boolean, decided: Set<Long>): List<MediaItem> {
+    private fun query(ctx: Context, collection: Uri, video: Boolean, decided: Set<Long>, since: Long): List<MediaItem> {
         val cols = mutableListOf(
             MediaStore.MediaColumns._ID,
             MediaStore.MediaColumns.DISPLAY_NAME,
@@ -76,7 +95,7 @@ object MediaRepo {
         ctx.contentResolver.query(
             collection, cols.toTypedArray(),
             "${MediaStore.MediaColumns.DATE_ADDED} >= ? AND ${MediaStore.MediaColumns.SIZE} > 0",
-            arrayOf(Prefs.baselineSec.toString()),
+            arrayOf(since.toString()),
             "${MediaStore.MediaColumns.DATE_ADDED} ASC"
         )?.use { c ->
             while (c.moveToNext()) {

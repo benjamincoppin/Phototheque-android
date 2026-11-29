@@ -28,7 +28,8 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleRelease
+          set -o pipefail
+          ./gradlew --no-daemon assembleRelease 2>&1 | tee build.log
           cp app/build/outputs/apk/release/app-release.apk Phototheque.apk
       - uses: actions/upload-artifact@v4
         with:
@@ -39,3 +40,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "build-${{ github.run_number }}" Phototheque.apk --title "Photothèque build ${{ github.run_number }}" --notes "APK compilé automatiquement." --latest
+      - name: Journal en cas d'échec
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          grep -E "^e: |error:|FAILURE|What went wrong" -A3 build.log | head -150 > erreurs.txt || true
+          gh release create "echec-${{ github.run_number }}" erreurs.txt build.log --prerelease --title "Échec ${{ github.run_number }}" --notes "Journal de compilation."
