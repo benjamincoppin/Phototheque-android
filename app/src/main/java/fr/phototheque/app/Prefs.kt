@@ -62,6 +62,10 @@ object Prefs {
         get() = sp.getString("folder_name", "") ?: ""
         set(v) = sp.edit().putString("folder_name", v).apply()
 
+    var autoUpdate: Boolean
+        get() = sp.getBoolean("auto_update", true)
+        set(v) = sp.edit().putBoolean("auto_update", v).apply()
+
     fun logout() {
         sp.edit().remove("token").apply()
     }

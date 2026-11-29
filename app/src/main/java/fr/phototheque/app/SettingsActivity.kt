@@ -85,6 +85,21 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
+        // Mise à jour de l'appli
+        findViewById<TextView>(R.id.appVersion).text = "Version installée : " + AppUpdater.currentLabel()
+        val updStatus = findViewById<TextView>(R.id.updateStatus)
+        updStatus.text = "Les nouvelles versions sont téléchargées depuis ton dépôt GitHub."
+        val flow = UpdateFlow(this)
+        findViewById<MaterialButton>(R.id.btnCheckUpdate).setOnClickListener {
+            updStatus.text = "Recherche…"
+            flow.checkAndPropose(false) { info ->
+                updStatus.text = if (info != null) "Version disponible : ${info.label}" else "Aucune nouvelle version."
+            }
+        }
+        val swAuto = findViewById<MaterialSwitch>(R.id.swAutoUpdate)
+        swAuto.isChecked = Prefs.autoUpdate
+        swAuto.setOnCheckedChangeListener { _, on -> Prefs.autoUpdate = on }
+
         findViewById<MaterialButton>(R.id.btnLogout).setOnClickListener {
             MaterialAlertDialogBuilder(this)
                 .setTitle("Se déconnecter ?")

@@ -80,6 +80,21 @@
                 android:text="Reproposer les éléments ignorés" />
         </LinearLayout>
 
+        <TextView style="@style/Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="MISE À JOUR DE L’APPLI" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:background="@drawable/bg_card" android:orientation="vertical" android:padding="16dp">
+            <TextView android:id="@+id/appVersion" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="@color/text" />
+            <TextView android:id="@+id/updateStatus" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="6dp" android:textColor="@color/muted" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnCheckUpdate" style="@style/OutlineButton"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp"
+                android:text="Rechercher une mise à jour" />
+            <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/swAutoUpdate"
+                android:layout_width="match_parent" android:layout_height="56dp"
+                android:text="Vérifier automatiquement au démarrage" android:textColor="@color/text" />
+        </LinearLayout>
+
         <com.google.android.material.button.MaterialButton android:id="@+id/btnLogout" style="@style/OutlineButton"
             android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp"
             android:text="Se déconnecter" android:textColor="@color/orange" />

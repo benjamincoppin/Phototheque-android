@@ -27,8 +27,10 @@ android {
         applicationId = "fr.phototheque.app"
         minSdk = 30
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
+        // Sur GitHub, chaque compilation reçoit un numéro qui augmente : il sert à détecter les mises à jour
+        val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        versionCode = build
+        versionName = "1.2.$build"
     }
 
     signingConfigs {

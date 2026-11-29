@@ -38,6 +38,17 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.server).text = Prefs.serverUrl
         if (!MediaRepo.hasMediaAccess(this)) requestPerms()
         Reminder.schedule(this)
+        if (Prefs.autoUpdate && AppUpdater.shouldAutoCheck(this)) {
+            val flow = UpdateFlow(this)
+            flow.checkAndPropose(true) { info ->
+                val b = findViewById<MaterialButton>(R.id.btnUpdate)
+                if (info != null) {
+                    b.text = "Mise à jour disponible (${info.label}) : installer"
+                    b.visibility = View.VISIBLE
+                    b.setOnClickListener { flow.start(info) }
+                }
+            }
+        }
     }
 
     private fun requestPerms() {
