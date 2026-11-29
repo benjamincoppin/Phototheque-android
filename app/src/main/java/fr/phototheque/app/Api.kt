@@ -99,6 +99,26 @@ object Api {
         call("GET", "/stats").optInt("month", 0)
     }
 
+    /** Photos du serveur (une page), avec les filtres de la galerie. */
+    suspend fun media(params: Map<String, String>, page: Int): JSONObject = withContext(Dispatchers.IO) {
+        val qs = (params + ("page" to page.toString())).filterValues { it.isNotEmpty() }
+            .map { java.net.URLEncoder.encode(it.key, "UTF-8") + "=" + java.net.URLEncoder.encode(it.value, "UTF-8") }
+            .joinToString("&")
+        call("GET", "/media?$qs")
+    }
+
+    suspend fun timeline(): JSONObject = withContext(Dispatchers.IO) { call("GET", "/timeline") }
+
+    /** Miniature d'une photo du serveur (bloquant). */
+    fun thumbBytes(id: Int): ByteArray? {
+        val c = open(Prefs.serverUrl, "/media/$id/thumb", "GET", true)
+        return try {
+            if (c.responseCode == 200) c.inputStream.use { it.readBytes() } else null
+        } finally {
+            c.disconnect()
+        }
+    }
+
     /** Adresse à usage unique qui ouvre la galerie web déjà connectée. */
     suspend fun webLoginUrl(next: String = "/"): String = withContext(Dispatchers.IO) {
         call("POST", "/webcode", JSONObject().put("next", next)).getString("url")

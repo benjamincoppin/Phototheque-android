@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingTop="20dp" android:paddingBottom="8dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:orientation="vertical">
+            <TextView android:id="@+id/today" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="@color/muted" android:textSize="13sp" />
+            <TextView style="@style/Title" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="Photothèque" />
+        </LinearLayout>
+        <ImageButton android:id="@+id/btnSettings" android:layout_width="48dp" android:layout_height="48dp"
+            android:background="@drawable/bg_circle_plain" android:src="@drawable/ic_settings"
+            android:contentDescription="Paramètres" />
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton android:id="@+id/btnUpdate" style="@style/BigButton"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="16dp" android:visibility="gone"
+        android:backgroundTint="@color/green" android:textColor="@color/on_blue" />
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="20dp" android:background="@drawable/bg_card_blue"
+        android:orientation="vertical" android:padding="20dp">
+        <TextView android:id="@+id/reminderLine" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:drawableStart="@drawable/ic_bell" android:drawablePadding="8dp" android:drawableTint="#B9C9EC"
+            android:gravity="center_vertical" android:textColor="#B9C9EC" android:textSize="13sp" />
+        <TextView android:id="@+id/newCount" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:textColor="@color/text" android:textSize="22sp" android:textStyle="bold" />
+        <TextView android:id="@+id/newDetail" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:textColor="#B9C9EC" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnSort" style="@style/BigButton"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="14dp" android:text="Commencer le tri" />
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton android:id="@+id/btnPick" style="@style/OutlineButton"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:text="Choisir des photos à envoyer (et les taguer)"
+        xmlns:app="http://schemas.android.com/apk/res-auto" app:icon="@drawable/ic_check" app:iconTint="@color/text" />
+
+    <com.google.android.material.button.MaterialButton android:id="@+id/btnResume" style="@style/OutlineButton"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:visibility="gone" />
+
+    <TextView android:id="@+id/permWarning" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:background="@drawable/bg_card" android:padding="16dp"
+        android:textColor="@color/orange" android:visibility="gone" />
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:orientation="horizontal">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:layout_marginEnd="6dp" android:background="@drawable/bg_card" android:orientation="vertical" android:padding="16dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="Sur le serveur ce mois-ci" android:textColor="@color/muted" android:textSize="12sp" />
+            <TextView android:id="@+id/monthCount" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="6dp" android:text="–" android:textColor="@color/text" android:textSize="22sp" android:textStyle="bold" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:layout_marginStart="6dp" android:background="@drawable/bg_card" android:orientation="vertical" android:padding="16dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="En attente d’envoi" android:textColor="@color/muted" android:textSize="12sp" />
+            <TextView android:id="@+id/queueCount" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="6dp" android:text="0" android:textColor="@color/text" android:textSize="22sp" android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton android:id="@+id/btnGallery" style="@style/OutlineButton"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:text="Ouvrir la galerie (photos, personnes, tags)"
+        xmlns:app="http://schemas.android.com/apk/res-auto" app:icon="@drawable/ic_gallery" app:iconTint="@color/text" />
+    <TextView android:id="@+id/server" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="16dp" android:textColor="@color/muted" android:textSize="12sp" />
+
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="26dp" android:text="Ma photothèque" android:textColor="@color/text"
+        android:textSize="20sp" android:textStyle="bold" />
+    <com.google.android.material.chip.ChipGroup android:id="@+id/sortGroup" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="8dp"
+        app:singleSelection="true" app:selectionRequired="true">
+        <com.google.android.material.chip.Chip android:id="@+id/chipAdded" style="@style/Widget.Material3.Chip.Filter"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true"
+            android:text="Ajoutées récemment" />
+        <com.google.android.material.chip.Chip android:id="@+id/chipTaken" style="@style/Widget.Material3.Chip.Filter"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Date de la photo" />
+    </com.google.android.material.chip.ChipGroup>
+    <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+            <com.google.android.material.chip.Chip android:id="@+id/chipPeriod" style="@style/Widget.Material3.Chip.Assist"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Période : toutes" />
+            <com.google.android.material.chip.Chip android:id="@+id/chipKind" style="@style/Widget.Material3.Chip.Assist"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp"
+                android:text="Photos et vidéos" />
+            <com.google.android.material.chip.Chip android:id="@+id/chipTags" style="@style/Widget.Material3.Chip.Assist"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp"
+                android:text="Tags" />
+            <com.google.android.material.chip.Chip android:id="@+id/chipFolder" style="@style/Widget.Material3.Chip.Assist"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp"
+                android:text="Dossier" />
+            <com.google.android.material.chip.Chip android:id="@+id/chipReset" style="@style/Widget.Material3.Chip.Assist"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp"
+                android:text="Effacer les filtres" android:visibility="gone" />
+        </LinearLayout>
+    </HorizontalScrollView>
+    <TextView android:id="@+id/libInfo" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" android:textColor="@color/muted" android:textSize="13sp" />
+</LinearLayout>
