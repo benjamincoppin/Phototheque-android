@@ -42,6 +42,7 @@ class MainActivity : AppCompatActivity() {
     private var hasMore = true
     private var loading = false
     private var generation = 0
+    private var lastLoad = 0L
 
     private fun <T : View> h(id: Int): T = header.findViewById(id)
 
@@ -63,7 +64,9 @@ class MainActivity : AppCompatActivity() {
         // Le gestionnaire de grille doit exister avant de créer l'en-tête
         list.layoutManager = glm
         header = layoutInflater.inflate(R.layout.main_header, list, false)
-        adapter = LibraryAdapter(header) { item -> openItem(item) }
+        adapter = LibraryAdapter(header, { item -> openItem(item) }, { item ->
+            MediaActions(this).show(item) { removed -> if (removed) reloadLibrary() }
+        })
         list.adapter = adapter
         list.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
@@ -106,15 +109,19 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         if (Prefs.isLoggedIn && ::header.isInitialized) {
             refresh()
-            reloadLibrary()
+            // Ne recharge la grille que si nécessaire, pour garder la position de défilement
+            if (adapter.items.isEmpty() || LibraryState.changed || System.currentTimeMillis() - lastLoad > 60_000) reloadLibrary()
+            LibraryState.changed = false
         }
     }
 
     // ---------- Photothèque ----------
 
+    /** Toucher = consulter en plein écran (glisser pour passer d'une photo à l'autre). */
     private fun openItem(item: LibItem) {
-        val qs = params().filterValues { it.isNotEmpty() }.map { it.key + "=" + java.net.URLEncoder.encode(it.value, "UTF-8") }.joinToString("&")
-        startActivity(Intent(this, GalleryActivity::class.java).putExtra("next", "/view/${item.id}" + if (qs.isNotEmpty()) "?$qs" else ""))
+        LibraryState.items = adapter.items.toList()
+        LibraryState.changed = false
+        startActivity(Intent(this, ViewerActivity::class.java).putExtra(ViewerActivity.EXTRA_INDEX, adapter.items.indexOf(item)))
     }
 
     private fun params(): Map<String, String> = mapOf(
@@ -127,6 +134,7 @@ class MainActivity : AppCompatActivity() {
     )
 
     private fun reloadLibrary() {
+        lastLoad = System.currentTimeMillis()
         generation++
         page = 0
         hasMore = true

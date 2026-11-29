@@ -24,6 +24,10 @@ adb shell am start -W -n $PKG/.SettingsActivity
 sleep 5
 adb shell am start -W -n $PKG/.PickActivity
 sleep 8
+adb shell am start -W -n $PKG/.ViewerActivity
+sleep 4
+adb shell am start -W -n $PKG/.MainActivity
+sleep 6
 adb logcat -d -v time > logcat-complet.txt
 grep -E "AndroidRuntime|FATAL|fr.phototheque" -A40 logcat-complet.txt > logcat-erreurs.txt || echo "aucune erreur" > logcat-erreurs.txt
 exit 0

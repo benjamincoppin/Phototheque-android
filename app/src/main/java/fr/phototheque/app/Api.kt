@@ -109,6 +109,32 @@ object Api {
 
     suspend fun timeline(): JSONObject = withContext(Dispatchers.IO) { call("GET", "/timeline") }
 
+    suspend fun mediaInfo(id: Int): JSONObject = withContext(Dispatchers.IO) { call("GET", "/media/$id/info") }
+
+    suspend fun mediaTag(id: Int, tagId: Int, add: Boolean) = withContext(Dispatchers.IO) {
+        call("POST", "/media/$id/tag", JSONObject().put("tag_id", tagId).put("action", if (add) "add" else "remove"))
+    }
+
+    suspend fun mediaFolder(id: Int, folderId: Int, add: Boolean) = withContext(Dispatchers.IO) {
+        call("POST", "/media/$id/folder", JSONObject().put("folder_id", folderId).put("action", if (add) "add" else "remove"))
+    }
+
+    suspend fun mediaTrash(id: Int) = withContext(Dispatchers.IO) { call("POST", "/media/$id/trash", JSONObject()) }
+
+    fun originalUrl(id: Int): String = Prefs.serverUrl + "/api/media/$id/original"
+
+    fun authHeaders(): Map<String, String> = mapOf("Authorization" to "Bearer " + Prefs.token)
+
+    /** Aperçu grand format d'une photo (bloquant). */
+    fun previewBytes(id: Int): ByteArray? {
+        val c = open(Prefs.serverUrl, "/media/$id/preview", "GET", true)
+        return try {
+            if (c.responseCode == 200) c.inputStream.use { it.readBytes() } else null
+        } finally {
+            c.disconnect()
+        }
+    }
+
     /** Miniature d'une photo du serveur (bloquant). */
     fun thumbBytes(id: Int): ByteArray? {
         val c = open(Prefs.serverUrl, "/media/$id/thumb", "GET", true)

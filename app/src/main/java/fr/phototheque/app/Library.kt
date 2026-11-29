@@ -21,6 +21,12 @@ import java.util.concurrent.Executors
 
 data class LibItem(val id: Int, val kind: String, val takenAt: String, val uploadedAt: String, val durationMs: Long?)
 
+/** Liste affichée sur l'accueil, partagée avec la visionneuse. */
+object LibraryState {
+    var items: List<LibItem> = emptyList()
+    var changed = false
+}
+
 /** Case carrée de la grille. */
 class SquareFrame @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = null) : FrameLayout(ctx, attrs) {
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -60,7 +66,7 @@ object ThumbLoader {
 }
 
 /** Accueil : en-tête (boutons, filtres) puis la grille des photos du serveur. */
-class LibraryAdapter(private val header: View, private val onOpen: (LibItem) -> Unit) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+class LibraryAdapter(private val header: View, private val onOpen: (LibItem) -> Unit, private val onLong: (LibItem) -> Unit) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     val items = ArrayList<LibItem>()
 
@@ -100,6 +106,11 @@ class LibraryAdapter(private val header: View, private val onOpen: (LibItem) -> 
         frame.setOnClickListener {
             val pos = holder.bindingAdapterPosition
             if (pos > 0 && pos - 1 < items.size) onOpen(items[pos - 1])
+        }
+        frame.setOnLongClickListener {
+            val pos = holder.bindingAdapterPosition
+            if (pos > 0 && pos - 1 < items.size) onLong(items[pos - 1])
+            true
         }
         return holder
     }
