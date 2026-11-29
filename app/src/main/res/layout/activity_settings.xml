@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:fitsSystemWindows="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="20dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center_vertical" android:orientation="horizontal">
+            <ImageButton android:id="@+id/btnBack" android:layout_width="48dp" android:layout_height="48dp"
+                android:background="@drawable/bg_circle_plain" android:src="@drawable/ic_back" android:contentDescription="Retour" />
+            <TextView style="@style/Title" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="12dp" android:text="Paramètres" />
+        </LinearLayout>
+
+        <TextView style="@style/Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="SERVEUR O2SWITCH" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:background="@drawable/bg_card" android:orientation="vertical" android:padding="16dp">
+            <TextView android:id="@+id/serverUrl" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="@color/text" />
+            <TextView android:id="@+id/serverStatus" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="6dp" android:textColor="@color/muted" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnTest" style="@style/OutlineButton"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp"
+                android:text="Tester la connexion" />
+        </LinearLayout>
+
+        <TextView style="@style/Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="RAPPEL DU SOIR" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:background="@drawable/bg_card" android:orientation="vertical">
+            <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/swReminder"
+                android:layout_width="match_parent" android:layout_height="56dp" android:paddingStart="16dp" android:paddingEnd="12dp"
+                android:text="Notification quotidienne" android:textColor="@color/text" />
+            <LinearLayout android:id="@+id/rowTime" style="@style/Row" android:background="?attr/selectableItemBackground"
+                android:clickable="true" android:focusable="true">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:text="Heure du rappel" android:textColor="@color/text" />
+                <TextView android:id="@+id/time" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textColor="@color/blue" android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView style="@style/Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ENVOI" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:background="@drawable/bg_card" android:orientation="vertical">
+            <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/swVideos"
+                android:layout_width="match_parent" android:layout_height="56dp" android:paddingStart="16dp" android:paddingEnd="12dp"
+                android:text="Inclure les vidéos" android:textColor="@color/text" />
+            <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/swWifi"
+                android:layout_width="match_parent" android:layout_height="56dp" android:paddingStart="16dp" android:paddingEnd="12dp"
+                android:text="Wi-Fi uniquement" android:textColor="@color/text" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingBottom="14dp"
+                android:text="Qualité : originale, avec la date et la position GPS d’origine." android:textColor="@color/muted" android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView style="@style/Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="APRÈS L’ENVOI" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:background="@drawable/bg_card" android:orientation="vertical">
+            <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/swDelete"
+                android:layout_width="match_parent" android:layout_height="56dp" android:paddingStart="16dp" android:paddingEnd="12dp"
+                android:text="Supprimer du téléphone" android:textColor="@color/text" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingBottom="14dp"
+                android:text="Uniquement après confirmation que le fichier est bien arrivé sur le serveur. Android te demande de valider la suppression (les fichiers vont dans la corbeille du téléphone)."
+                android:textColor="@color/muted" android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView style="@style/Section" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="PHOTOS À TRIER" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:background="@drawable/bg_card" android:orientation="vertical" android:padding="16dp">
+            <TextView android:id="@+id/baseline" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="@color/text" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnHistory" style="@style/OutlineButton"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp"
+                android:text="Proposer aussi toutes les anciennes photos" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnFromToday" style="@style/OutlineButton"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Seulement à partir d’aujourd’hui" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnRetryIgnored" style="@style/OutlineButton"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Reproposer les éléments ignorés" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnLogout" style="@style/OutlineButton"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp"
+            android:text="Se déconnecter" android:textColor="@color/orange" />
+        <TextView android:id="@+id/version" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:textColor="@color/muted" android:textSize="12sp" />
+    </LinearLayout>
+</ScrollView>

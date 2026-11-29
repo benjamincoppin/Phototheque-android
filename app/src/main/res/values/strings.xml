@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Photothèque</string>
+    <string name="channel_name">Rappel du tri du soir</string>
+    <string name="channel_upload">Envoi des photos</string>
+</resources>

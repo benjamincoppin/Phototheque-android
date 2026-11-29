@@ -1,0 +1,135 @@
+package fr.phototheque.app
+
+import android.os.Build
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.UUID
+
+class ApiException(message: String, val code: Int = 0) : IOException(message)
+
+data class NamedItem(val id: Int, val name: String, val color: String = "")
+
+data class Meta(val folders: List<NamedItem>, val tags: List<NamedItem>)
+
+class FilePart(val field: String, val filename: String, val mime: String, val bytes: ByteArray)
+
+/** Appels au serveur de la Photothèque (PHP sur o2switch). */
+object Api {
+
+    fun normalizeUrl(input: String): String {
+        var u = input.trim().trimEnd('/')
+        if (u.isNotEmpty() && !u.startsWith("http://") && !u.startsWith("https://")) u = "https://$u"
+        return u
+    }
+
+    private fun open(base: String, path: String, method: String, auth: Boolean): HttpURLConnection {
+        val c = URL(base + "/api" + path).openConnection() as HttpURLConnection
+        c.requestMethod = method
+        c.connectTimeout = 20_000
+        c.readTimeout = 120_000
+        c.setRequestProperty("Accept", "application/json")
+        c.setRequestProperty("User-Agent", "Phototheque-Android/" + BuildConfig.VERSION_NAME)
+        if (auth) c.setRequestProperty("Authorization", "Bearer " + Prefs.token)
+        return c
+    }
+
+    private fun readJson(c: HttpURLConnection): JSONObject {
+        val code = c.responseCode
+        val stream = if (code in 200..299) c.inputStream else c.errorStream
+        val text = stream?.bufferedReader()?.use { it.readText() } ?: ""
+        c.disconnect()
+        val json = try {
+            JSONObject(text)
+        } catch (e: Exception) {
+            throw ApiException("Réponse inattendue du serveur ($code). Vérifie l’adresse.", code)
+        }
+        if (code !in 200..299 || json.has("error")) {
+            throw ApiException(json.optString("error", "Erreur $code"), code)
+        }
+        return json
+    }
+
+    private fun call(method: String, path: String, body: JSONObject? = null, auth: Boolean = true, base: String = Prefs.serverUrl): JSONObject {
+        val c = open(base, path, method, auth)
+        if (body != null) {
+            c.doOutput = true
+            c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            c.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+        }
+        return readJson(c)
+    }
+
+    suspend fun ping(base: String): JSONObject = withContext(Dispatchers.IO) {
+        val j = call("GET", "/ping", auth = false, base = base)
+        if (j.optString("app") != "phototheque") throw ApiException("Ce serveur n’est pas une Photothèque.")
+        j
+    }
+
+    suspend fun login(base: String, user: String, pass: String): String = withContext(Dispatchers.IO) {
+        val body = JSONObject().put("username", user).put("password", pass).put("device", Build.MANUFACTURER + " " + Build.MODEL)
+        call("POST", "/login", body, auth = false, base = base).getString("token")
+    }
+
+    suspend fun logout() = withContext(Dispatchers.IO) {
+        try { call("POST", "/logout", JSONObject()) } catch (_: Exception) { }
+    }
+
+    suspend fun meta(): Meta = withContext(Dispatchers.IO) {
+        val j = call("GET", "/meta")
+        val folders = j.getJSONArray("folders").let { a -> (0 until a.length()).map { val o = a.getJSONObject(it); NamedItem(o.getInt("id"), o.getString("name")) } }
+        val tags = j.getJSONArray("tags").let { a -> (0 until a.length()).map { val o = a.getJSONObject(it); NamedItem(o.getInt("id"), o.getString("name"), o.optString("color")) } }
+        Meta(folders, tags)
+    }
+
+    suspend fun createFolder(name: String): Int = withContext(Dispatchers.IO) {
+        call("POST", "/folder/create", JSONObject().put("name", name)).getInt("id")
+    }
+
+    suspend fun createTag(name: String): Int = withContext(Dispatchers.IO) {
+        call("POST", "/tag/create", JSONObject().put("name", name)).getInt("id")
+    }
+
+    suspend fun monthCount(): Int = withContext(Dispatchers.IO) {
+        call("GET", "/stats").optInt("month", 0)
+    }
+
+    /** Adresse à usage unique qui ouvre la galerie web déjà connectée. */
+    suspend fun webLoginUrl(next: String = "/"): String = withContext(Dispatchers.IO) {
+        call("POST", "/webcode", JSONObject().put("next", next)).getString("url")
+    }
+
+    /** Envoi multipart (bloquant : à appeler depuis Dispatchers.IO). */
+    fun multipart(path: String, fields: Map<String, String>, files: List<FilePart>): JSONObject {
+        val boundary = "----Phototheque" + UUID.randomUUID().toString().replace("-", "")
+        val buf = ByteArrayOutputStream()
+        val out = DataOutputStream(buf)
+        for ((k, v) in fields) {
+            out.writeBytes("--$boundary\r\n")
+            out.writeBytes("Content-Disposition: form-data; name=\"$k\"\r\n\r\n")
+            out.write(v.toByteArray(Charsets.UTF_8))
+            out.writeBytes("\r\n")
+        }
+        for (f in files) {
+            out.writeBytes("--$boundary\r\n")
+            out.writeBytes("Content-Disposition: form-data; name=\"${f.field}\"; filename=\"${f.filename}\"\r\n")
+            out.writeBytes("Content-Type: ${f.mime}\r\n\r\n")
+            out.write(f.bytes)
+            out.writeBytes("\r\n")
+        }
+        out.writeBytes("--$boundary--\r\n")
+        out.flush()
+        val payload = buf.toByteArray()
+        val c = open(Prefs.serverUrl, path, "POST", true)
+        c.doOutput = true
+        c.setFixedLengthStreamingMode(payload.size)
+        c.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+        c.outputStream.use { it.write(payload) }
+        return readJson(c)
+    }
+}
