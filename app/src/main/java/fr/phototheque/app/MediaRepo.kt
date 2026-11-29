@@ -74,7 +74,7 @@ object MediaRepo {
         val found = HashMap<Long, MediaItem>()
         for (m in query(ctx, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, false, emptySet(), 0L)) if (m.id in wanted) found[m.id] = m
         for (m in query(ctx, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, emptySet(), 0L)) if (m.id in wanted) found[m.id] = m
-        return ids.mapNotNull { found[it] }
+        return ids.toList().mapNotNull { found[it] }
     }
 
     fun countNew(ctx: Context): Int = try { newItems(ctx).size } catch (e: Exception) { 0 }
