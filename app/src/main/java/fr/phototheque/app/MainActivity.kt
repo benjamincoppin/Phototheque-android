@@ -54,15 +54,16 @@ class MainActivity : AppCompatActivity() {
         }
         setContentView(R.layout.activity_main)
         val list = findViewById<RecyclerView>(R.id.list)
-        header = layoutInflater.inflate(R.layout.main_header, list, false)
-        adapter = LibraryAdapter(header) { item -> openItem(item) }
         val widthDp = resources.displayMetrics.widthPixels / resources.displayMetrics.density
         val span = maxOf(3, (widthDp / 120).toInt())
         val glm = GridLayoutManager(this, span)
         glm.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
             override fun getSpanSize(position: Int): Int = if (position == 0) span else 1
         }
+        // Le gestionnaire de grille doit exister avant de créer l'en-tête
         list.layoutManager = glm
+        header = layoutInflater.inflate(R.layout.main_header, list, false)
+        adapter = LibraryAdapter(header) { item -> openItem(item) }
         list.adapter = adapter
         list.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
