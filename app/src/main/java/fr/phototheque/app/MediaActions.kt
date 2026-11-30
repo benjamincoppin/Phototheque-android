@@ -157,6 +157,7 @@ class MediaActions(private val activity: AppCompatActivity) {
                 lines.add("Type : " + if (i.optString("kind") == "video") "vidéo" else "photo")
                 if (!i.isNull("duration")) { val s = i.getLong("duration") / 1000; lines.add("Durée : ${s / 60}:${String.format("%02d", s % 60)}") }
                 if (!i.isNull("width")) lines.add("Format : ${i.getInt("width")} × ${i.getInt("height")}")
+                lines.add("Lieu : " + (if (i.isNull("place")) (if (i.isNull("lat")) "pas de position" else "nom en cours de recherche") else i.optString("place")))
                 lines.add("Taille : " + i.optString("size_label"))
                 lines.add("Fichier : " + i.optString("name"))
                 lines.add("Tags : " + tags.ifEmpty { "aucun" })

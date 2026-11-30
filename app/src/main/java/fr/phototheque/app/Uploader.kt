@@ -34,7 +34,7 @@ object Uploader {
 
     private fun originalUri(ctx: Context, item: QueueItem): Uri {
         val canLocate = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_MEDIA_LOCATION) == PackageManager.PERMISSION_GRANTED
-        return if (canLocate && item.mime.startsWith("image/")) {
+        return if (canLocate) {
             try { MediaStore.setRequireOriginal(item.uri) } catch (e: Exception) { item.uri }
         } else item.uri
     }
@@ -63,6 +63,23 @@ object Uploader {
             delay(1500L * (attempt + 1))
         }
         throw last ?: ApiException("Échec de l’envoi")
+    }
+
+    /** Position GPS d'une vidéo (format ISO 6709, ex. « +50.7264+001.6147/ »). */
+    private fun videoLocation(ctx: Context, uri: Uri): Pair<Double, Double>? {
+        val r = android.media.MediaMetadataRetriever()
+        return try {
+            r.setDataSource(ctx, uri)
+            val loc = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_LOCATION) ?: return null
+            val m = Regex("([+-]\\d+\\.\\d+)([+-]\\d+\\.\\d+)").find(loc) ?: return null
+            val lat = m.groupValues[1].toDouble()
+            val lng = m.groupValues[2].toDouble()
+            if (lat == 0.0 && lng == 0.0) null else lat to lng
+        } catch (e: Exception) {
+            null
+        } finally {
+            try { r.release() } catch (_: Exception) { }
+        }
     }
 
     /** Envoie un élément ; retourne l'identifiant sur le serveur. */
@@ -103,6 +120,7 @@ object Uploader {
         val files = ArrayList<FilePart>()
         if (thumb != null) files.add(FilePart("thumb", "thumb.jpg", "image/jpeg", thumb))
         if (preview != null) files.add(FilePart("preview", "preview.jpg", "image/jpeg", preview))
+        val gps = if (item.mime.startsWith("video/")) videoLocation(ctx, src) else null
         val local = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(java.util.Date(item.takenMs))
         val fields = mapOf(
             "upload_id" to uploadId,
@@ -115,6 +133,8 @@ object Uploader {
             "duration_ms" to item.durationMs.toString(),
             "folder_ids" to item.folderIds,
             "tag_ids" to item.tagIds,
+            "lat" to (gps?.first?.toString() ?: ""),
+            "lng" to (gps?.second?.toString() ?: ""),
         )
         val res = retry(3) { Api.multipart("/upload/finish", fields, files) }
         progress(1f)

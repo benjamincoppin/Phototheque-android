@@ -36,6 +36,8 @@ class MainActivity : AppCompatActivity() {
     private var kind = ""
     private val tagIds = LinkedHashSet<Int>()
     private var folderId = 0
+    private var placeId = 0
+    private var placeName = ""
     private var meta = Meta(emptyList(), emptyList())
 
     private var page = 0
@@ -79,6 +81,7 @@ class MainActivity : AppCompatActivity() {
         h<MaterialButton>(R.id.btnPick).setOnClickListener { startActivity(Intent(this, PickActivity::class.java)) }
         h<MaterialButton>(R.id.btnResume).setOnClickListener { startActivity(Intent(this, UploadActivity::class.java)) }
         h<MaterialButton>(R.id.btnGallery).setOnClickListener { startActivity(Intent(this, GalleryActivity::class.java)) }
+        h<MaterialButton>(R.id.btnMap).setOnClickListener { startActivity(Intent(this, GalleryActivity::class.java).putExtra("next", "/map")) }
         h<TextView>(R.id.permWarning).setOnClickListener { requestPerms() }
         h<TextView>(R.id.server).text = Prefs.serverUrl
         setupFilters()
@@ -131,6 +134,7 @@ class MainActivity : AppCompatActivity() {
         "kind" to kind,
         "tags" to tagIds.joinToString(","),
         "folder" to if (folderId > 0) folderId.toString() else "",
+        "place" to if (placeId > 0) placeId.toString() else "",
     )
 
     private fun reloadLibrary() {
@@ -197,8 +201,9 @@ class MainActivity : AppCompatActivity() {
         }
         h<Chip>(R.id.chipTags).setOnClickListener { chooseTags() }
         h<Chip>(R.id.chipFolder).setOnClickListener { chooseFolder() }
+        h<Chip>(R.id.chipPlace).setOnClickListener { choosePlace() }
         h<Chip>(R.id.chipReset).setOnClickListener {
-            year = 0; month = 0; kind = ""; tagIds.clear(); folderId = 0
+            year = 0; month = 0; kind = ""; tagIds.clear(); folderId = 0; placeId = 0; placeName = ""
             reloadLibrary()
         }
     }
@@ -217,7 +222,8 @@ class MainActivity : AppCompatActivity() {
             else -> "Tags : ${tagIds.size}"
         }
         h<Chip>(R.id.chipFolder).text = if (folderId > 0) "Dossier : " + (meta.folders.firstOrNull { it.id == folderId }?.name ?: "") else "Dossier"
-        h<Chip>(R.id.chipReset).visibility = if (year > 0 || kind.isNotEmpty() || tagIds.isNotEmpty() || folderId > 0) View.VISIBLE else View.GONE
+        h<Chip>(R.id.chipPlace).text = if (placeId > 0) "Lieu : $placeName" else "Lieu"
+        h<Chip>(R.id.chipReset).visibility = if (year > 0 || kind.isNotEmpty() || tagIds.isNotEmpty() || folderId > 0 || placeId > 0) View.VISIBLE else View.GONE
     }
 
     private fun choosePeriod() {
@@ -265,6 +271,28 @@ class MainActivity : AppCompatActivity() {
                 .setPositiveButton("Filtrer") { _, _ ->
                     tagIds.clear()
                     meta.tags.forEachIndexed { i, t -> if (checked[i]) tagIds.add(t.id) }
+                    reloadLibrary()
+                }
+                .show()
+        }
+    }
+
+    private fun choosePlace() {
+        lifecycleScope.launch {
+            val places = try { Api.places() } catch (e: Exception) {
+                android.widget.Toast.makeText(this@MainActivity, "Serveur injoignable.", android.widget.Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            if (places.isEmpty()) {
+                android.widget.Toast.makeText(this@MainActivity, "Aucun lieu pour l’instant (ouvre la carte pour lancer l’analyse).", android.widget.Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            val names = arrayOf("Tous les lieux") + places.map { it.name }.toTypedArray()
+            val current = places.indexOfFirst { it.id == placeId } + 1
+            MaterialAlertDialogBuilder(this@MainActivity).setTitle("Lieu")
+                .setSingleChoiceItems(names, current) { d, w ->
+                    if (w == 0) { placeId = 0; placeName = "" } else { placeId = places[w - 1].id; placeName = places[w - 1].name.substringBeforeLast(" (") }
+                    d.dismiss()
                     reloadLibrary()
                 }
                 .show()

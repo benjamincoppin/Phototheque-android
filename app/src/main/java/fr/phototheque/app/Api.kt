@@ -107,6 +107,11 @@ object Api {
         call("GET", "/media?$qs")
     }
 
+    suspend fun places(): List<NamedItem> = withContext(Dispatchers.IO) {
+        val a = call("GET", "/places").getJSONArray("places")
+        (0 until a.length()).map { val o = a.getJSONObject(it); NamedItem(o.getInt("id"), o.getString("name") + " (" + o.getInt("n") + ")") }
+    }
+
     suspend fun timeline(): JSONObject = withContext(Dispatchers.IO) { call("GET", "/timeline") }
 
     suspend fun mediaInfo(id: Int): JSONObject = withContext(Dispatchers.IO) { call("GET", "/media/$id/info") }
