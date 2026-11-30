@@ -39,6 +39,9 @@ class GalleryActivity : AppCompatActivity() {
         setContentView(R.layout.activity_gallery)
         web = findViewById(R.id.web)
         val loading = findViewById<ProgressBar>(R.id.loading)
+        // Retour direct à l'accueil de l'appli, d'où que l'on soit dans la galerie
+        findViewById<android.widget.TextView>(R.id.btnHome).setOnClickListener { finish() }
+        val pageTitle = findViewById<android.widget.TextView>(R.id.pageTitle)
         val host = Uri.parse(Prefs.serverUrl).host
 
         CookieManager.getInstance().setAcceptCookie(true)
@@ -65,6 +68,10 @@ class GalleryActivity : AppCompatActivity() {
             }
         }
         web.webChromeClient = object : WebChromeClient() {
+            override fun onReceivedTitle(view: WebView, title: String?) {
+                pageTitle.text = title?.substringBefore(" · ") ?: ""
+            }
+
             override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: WebChromeClient.FileChooserParams): Boolean {
                 fileCallback?.onReceiveValue(null)
                 fileCallback = callback
