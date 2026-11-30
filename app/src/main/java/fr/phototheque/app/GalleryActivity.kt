@@ -54,11 +54,26 @@ class GalleryActivity : AppCompatActivity() {
             useWideViewPort = true
             builtInZoomControls = true
             displayZoomControls = false
+            // Permet au site de savoir qu'il est affiché dans l'appli
+            userAgentString = "$userAgentString PhotothequeApp/${BuildConfig.VERSION_NAME}"
         }
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val u = request.url
-                if (u.host == host) return false
+                if (u.host == host) {
+                    val path = u.path?.trimEnd('/') ?: ""
+                    // Réglages du téléphone : l'écran natif de l'appli
+                    if (path.endsWith("/app-settings")) {
+                        startActivity(Intent(this@GalleryActivity, SettingsActivity::class.java))
+                        return true
+                    }
+                    // « Accueil » du site : on revient à l'accueil de l'appli (le vrai)
+                    if (path.endsWith("/home") && !request.isRedirect) {
+                        finish()
+                        return true
+                    }
+                    return false
+                }
                 startActivity(Intent(Intent.ACTION_VIEW, u))
                 return true
             }
