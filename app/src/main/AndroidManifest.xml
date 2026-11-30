@@ -36,7 +36,15 @@
         <activity android:name=".PickActivity" android:exported="false" />
         <activity android:name=".ViewerActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout" />
         <activity android:name=".UploadActivity" android:exported="false" />
-        <activity android:name=".SettingsActivity" android:exported="false" />
+        <activity android:name=".SettingsActivity" android:exported="true">
+            <!-- Ouvert depuis le site : phototheque://settings -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="phototheque" android:host="settings" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".GalleryActivity"
             android:exported="false"

@@ -19,8 +19,18 @@ import java.util.Locale
 class SettingsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Ouvert depuis le site sans être connecté dans l'appli : passage par l'accueil (connexion)
+        if (!Prefs.isLoggedIn) {
+            startActivity(Intent(this, MainActivity::class.java))
+            finish()
+            return
+        }
         setContentView(R.layout.activity_settings)
-        findViewById<ImageButton>(R.id.btnBack).setOnClickListener { finish() }
+        findViewById<ImageButton>(R.id.btnBack).setOnClickListener {
+            // Ouvert depuis le site : « retour » mène à l'accueil de l'appli
+            if (isTaskRoot) startActivity(Intent(this, MainActivity::class.java))
+            finish()
+        }
         findViewById<TextView>(R.id.serverUrl).text = Prefs.serverUrl
         findViewById<TextView>(R.id.version).text = "Photothèque " + BuildConfig.VERSION_NAME
 
