@@ -3,6 +3,7 @@ package fr.phototheque.app
 import android.os.Build
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
@@ -100,7 +101,11 @@ object Api {
                         o.optInt("n", 0), if (o.isNull("cover")) null else o.getInt("cover"))
                 }
             }
-            list("tags", false) + list("folders", true)
+            // Album spécial : les photos sans aucun tag
+            val untagged = j.optJSONObject("untagged")?.let { u ->
+                listOf(Album(0, "À taguer", false, "untagged", "#FF8A3D", u.optInt("n", 0), if (u.isNull("cover")) null else u.getInt("cover")))
+            } ?: emptyList()
+            untagged + list("tags", false) + list("folders", true)
         } catch (e: ApiException) {
             if (e.code != 404) throw e
             // Site pas encore mis à jour : liste simple, sans nombre ni couverture
@@ -108,6 +113,17 @@ object Api {
             m.tags.map { Album(it.id, it.name, false, it.kind, it.color, -1, null) } +
                 m.folders.map { Album(it.id, it.name, true, "folder", "", -1, null) }
         }
+    }
+
+    /** Actions groupées sur plusieurs photos du serveur. Retourne le nombre de photos traitées. */
+    suspend fun bulk(ids: Collection<Int>, addTags: List<Int> = emptyList(), removeTags: List<Int> = emptyList(),
+                     addFolders: List<Int> = emptyList(), removeFolders: List<Int> = emptyList(), trash: Boolean = false): Int = withContext(Dispatchers.IO) {
+        val o = JSONObject()
+            .put("ids", JSONArray(ids.toList()))
+            .put("add_tags", JSONArray(addTags)).put("remove_tags", JSONArray(removeTags))
+            .put("add_folders", JSONArray(addFolders)).put("remove_folders", JSONArray(removeFolders))
+            .put("trash", trash)
+        call("POST", "/media/bulk", o).optInt("count", ids.size)
     }
 
     suspend fun createFolder(name: String): Int = withContext(Dispatchers.IO) {

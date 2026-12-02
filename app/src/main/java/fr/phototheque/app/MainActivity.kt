@@ -25,6 +25,8 @@ import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
+    private lateinit var selection: SelectionBar
+
     private val askPerms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
 
     private lateinit var header: View
@@ -71,6 +73,14 @@ class MainActivity : AppCompatActivity() {
             MediaActions(this).show(item) { removed -> if (removed) reloadLibrary() }
         })
         list.adapter = adapter
+        selection = SelectionBar(this, adapter) { reloadLibrary(); loadAlbums() }
+        h<MaterialButton>(R.id.btnSelect).setOnClickListener { if (selection.active) selection.stop() else selection.start() }
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (selection.active) selection.stop()
+                else { isEnabled = false; onBackPressedDispatcher.onBackPressed() }
+            }
+        })
         list.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
                 if (glm.findLastVisibleItemPosition() >= adapter.itemCount - 30) loadMore()
@@ -78,7 +88,7 @@ class MainActivity : AppCompatActivity() {
         })
 
         h<ImageButton>(R.id.btnSettings).setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
-        h<MaterialButton>(R.id.btnSort).setOnClickListener { startActivity(Intent(this, SortActivity::class.java)) }
+        h<MaterialButton>(R.id.btnSort).setOnClickListener { startActivity(Intent(this, TriActivity::class.java)) }
         h<MaterialButton>(R.id.btnPick).setOnClickListener { startActivity(Intent(this, PickActivity::class.java)) }
         h<MaterialButton>(R.id.btnResume).setOnClickListener { startActivity(Intent(this, UploadActivity::class.java)) }
         h<MaterialButton>(R.id.btnAlbums).setOnClickListener { startActivity(Intent(this, AlbumsActivity::class.java)) }

@@ -133,6 +133,7 @@ object Uploader {
             "duration_ms" to item.durationMs.toString(),
             "folder_ids" to item.folderIds,
             "tag_ids" to item.tagIds,
+            "faces" to item.faces,
             "lat" to (gps?.first?.toString() ?: ""),
             "lng" to (gps?.second?.toString() ?: ""),
         )

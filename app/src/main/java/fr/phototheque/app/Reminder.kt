@@ -40,7 +40,7 @@ object Reminder {
         if (n == 0 && pendingUploads == 0) return
         if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val open = PendingIntent.getActivity(
-            ctx, 1, Intent(ctx, if (n > 0) SortActivity::class.java else UploadActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            ctx, 1, Intent(ctx, if (n > 0) TriActivity::class.java else UploadActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val title = if (n > 0) "$n nouvel${if (n > 1) "s" else ""} élément${if (n > 1) "s" else ""} à trier" else "$pendingUploads élément(s) en attente d’envoi"

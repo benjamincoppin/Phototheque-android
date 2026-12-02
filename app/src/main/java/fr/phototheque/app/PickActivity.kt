@@ -46,11 +46,12 @@ class PickActivity : AppCompatActivity() {
         grid.setOnItemClickListener { _, _, pos, _ -> toggle(items[pos].id); adapter.notifyDataSetChanged(); updateCount() }
         grid.setOnItemLongClickListener { _, _, pos, _ -> selectDay(items[pos]); true }
         findViewById<ImageButton>(R.id.btnBack).setOnClickListener { finish() }
+        findViewById<TextView>(R.id.btnPeriod).setOnClickListener { choosePeriod() }
         findViewById<TextView>(R.id.btnClear).setOnClickListener { selected.clear(); adapter.notifyDataSetChanged(); updateCount() }
         findViewById<MaterialButton>(R.id.btnGo).setOnClickListener {
             // Ordre chronologique pour le tag, de la plus ancienne à la plus récente
             val ordered = items.filter { it.id in selected }.sortedBy { it.takenMs }.map { it.id }.toLongArray()
-            startActivity(Intent(this, SortActivity::class.java).putExtra(SortActivity.EXTRA_IDS, ordered))
+            startActivity(Intent(this, TriActivity::class.java).putExtra(TriActivity.EXTRA_IDS, ordered))
             finish()
         }
         updateCount()
@@ -90,12 +91,32 @@ class PickActivity : AppCompatActivity() {
         updateCount()
     }
 
+    /** Sélection de toute une période (photos pas encore envoyées). */
+    private fun choosePeriod() {
+        val day = 86_400_000L
+        val now = System.currentTimeMillis()
+        val choices = listOf("7 derniers jours" to 7, "30 derniers jours" to 30, "3 derniers mois" to 92, "12 derniers mois" to 366, "Tout le téléphone" to 0)
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle("Sélectionner une période")
+            .setItems(choices.map { it.first }.toTypedArray()) { _, which ->
+                val days = choices[which].second
+                val since = if (days == 0) 0L else now - days * day
+                val ids = items.filter { it.takenMs >= since && it.id !in sent }.map { it.id }
+                selected.addAll(ids)
+                adapter.notifyDataSetChanged()
+                updateCount()
+                android.widget.Toast.makeText(this, "${ids.size} photo(s) et vidéo(s) pas encore envoyées sélectionnées.", android.widget.Toast.LENGTH_LONG).show()
+            }
+            .setNegativeButton("Annuler", null)
+            .show()
+    }
+
     private fun updateCount() {
         val n = selected.size
         findViewById<TextView>(R.id.count).text = if (n == 0) "Aucune sélection" else "$n sélectionné(s)"
         val go = findViewById<MaterialButton>(R.id.btnGo)
         go.isEnabled = n > 0
-        go.text = if (n == 0) "Taguer et envoyer" else "Taguer et envoyer ($n)"
+        go.text = if (n == 0) "Trier et envoyer" else "Trier et envoyer ($n)"
     }
 
     private fun dp(v: Float): Int = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()

@@ -20,6 +20,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.shape.ShapeAppearanceModel
 import kotlinx.coroutines.launch
@@ -31,6 +32,7 @@ object AlbumUi {
     fun label(a: Album): String = when {
         a.count < 0 -> ""
         a.count == 0 -> "vide"
+        a.kind == "untagged" -> if (a.count == 1) "1 photo sans tag" else "${a.count} photos sans tag"
         a.count == 1 -> "1 élément"
         else -> "${a.count} éléments"
     }
@@ -70,6 +72,15 @@ object AlbumUi {
                 cover.addView(t, FrameLayout.LayoutParams(width, width))
             }
         }
+        if (a.kind == "untagged") {
+            val b = TextView(ctx).apply {
+                text = "🏷 À taguer"
+                setTextColor(Color.WHITE); textSize = 11f; typeface = Typeface.DEFAULT_BOLD
+                setPadding(dp(ctx, 7f), dp(ctx, 2f), dp(ctx, 7f), dp(ctx, 2f))
+                background = GradientDrawable().apply { cornerRadius = dp(ctx, 8f).toFloat(); setColor(Color.parseColor("#E6FF8A3D")) }
+            }
+            cover.addView(b, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { setMargins(dp(ctx, 6f), dp(ctx, 6f), 0, 0) })
+        }
         if (a.isFolder && a.cover != null) {
             // Petit badge « dossier » pour les distinguer des personnes
             val b = ImageView(ctx).apply {
@@ -101,14 +112,16 @@ object AlbumUi {
         ctx.startActivity(Intent(ctx, AlbumActivity::class.java)
             .putExtra(AlbumActivity.EXTRA_ID, a.id)
             .putExtra(AlbumActivity.EXTRA_FOLDER, a.isFolder)
+            .putExtra(AlbumActivity.EXTRA_UNTAGGED, a.kind == "untagged")
             .putExtra(AlbumActivity.EXTRA_NAME, a.name))
     }
 
-    /** Ordre d'affichage : personnes, puis dossiers, puis autres tags. */
+    /** Ordre d'affichage : à taguer, personnes, puis dossiers, puis autres tags. */
     fun sections(all: List<Album>): List<Pair<String, List<Album>>> = listOf(
+        "À faire" to all.filter { it.kind == "untagged" && it.count != 0 },
         "Personnes" to all.filter { !it.isFolder && it.kind == "person" },
         "Dossiers" to all.filter { it.isFolder },
-        "Autres tags" to all.filter { !it.isFolder && it.kind != "person" },
+        "Autres tags" to all.filter { !it.isFolder && it.kind != "person" && it.kind != "untagged" },
     ).filter { it.second.isNotEmpty() }
 }
 
@@ -228,6 +241,8 @@ class AlbumActivity : AppCompatActivity() {
     private lateinit var info: TextView
     private var albumId = 0
     private var isFolder = false
+    private var untagged = false
+    private lateinit var selection: SelectionBar
     private var page = 0
     private var hasMore = true
     private var loading = false
@@ -237,6 +252,7 @@ class AlbumActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         albumId = intent.getIntExtra(EXTRA_ID, 0)
         isFolder = intent.getBooleanExtra(EXTRA_FOLDER, false)
+        untagged = intent.getBooleanExtra(EXTRA_UNTAGGED, false)
         val name = intent.getStringExtra(EXTRA_NAME) ?: ""
 
         val root = FrameLayout(this).apply {
@@ -256,6 +272,8 @@ class AlbumActivity : AppCompatActivity() {
             text = "Chargement…"
         }
         header.addView(info)
+        val selBtn = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply { text = "Sélectionner" }
+        header.addView(selBtn, LinearLayout.LayoutParams(-2, -2).apply { setMargins(AlbumUi.dp(this@AlbumActivity, 16f), 0, 0, AlbumUi.dp(this@AlbumActivity, 10f)) })
 
         val widthDp = resources.displayMetrics.widthPixels / resources.displayMetrics.density
         val span = maxOf(3, (widthDp / 120).toInt())
@@ -277,6 +295,11 @@ class AlbumActivity : AppCompatActivity() {
             override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
                 if (glm.findLastVisibleItemPosition() >= adapter.itemCount - 30) loadMore()
             }
+        })
+        selection = SelectionBar(this, adapter) { reload() }
+        selBtn.setOnClickListener { if (selection.active) selection.stop() else selection.start() }
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() { if (selection.active) selection.stop() else finish() }
         })
         reload()
     }
@@ -300,7 +323,11 @@ class AlbumActivity : AppCompatActivity() {
         loading = true
         val gen = generation
         val next = page + 1
-        val params = if (isFolder) mapOf("folder" to albumId.toString()) else mapOf("tags" to albumId.toString())
+        val params = when {
+            untagged -> mapOf("notag" to "1")
+            isFolder -> mapOf("folder" to albumId.toString())
+            else -> mapOf("tags" to albumId.toString())
+        }
         lifecycleScope.launch {
             try {
                 val j = Api.media(params, next)
@@ -317,10 +344,10 @@ class AlbumActivity : AppCompatActivity() {
                 hasMore = j.optBoolean("has_more", false)
                 val total = j.optInt("total", adapter.items.size)
                 info.text = when (total) {
-                    0 -> if (isFolder) "Ce dossier est vide." else "Aucune photo avec ce tag."
+                    0 -> if (untagged) "Bravo : toutes les photos ont au moins un tag." else if (isFolder) "Ce dossier est vide." else "Aucune photo avec ce tag."
                     1 -> "1 élément"
                     else -> "$total éléments · les plus récents en premier"
-                }
+                } + if (untagged && total > 0) "\nTouche « Sélectionner », coche les photos, puis « + Tags »." else ""
             } catch (e: Exception) {
                 if (gen == generation) info.text = "Album indisponible : " + (e.message ?: "hors ligne")
             } finally {
@@ -333,5 +360,6 @@ class AlbumActivity : AppCompatActivity() {
         const val EXTRA_ID = "album_id"
         const val EXTRA_FOLDER = "album_folder"
         const val EXTRA_NAME = "album_name"
+        const val EXTRA_UNTAGGED = "album_untagged"
     }
 }

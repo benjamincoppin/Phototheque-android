@@ -21,21 +21,51 @@ data class QueueItem(
     val state: String,
     val serverId: Int,
     val error: String?,
+    val faces: String = "",
 )
 
 /** Mémoire locale : éléments déjà triés et file d'envoi. */
-class LocalDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "phototri.db", null, 1) {
+class LocalDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "phototri.db", null, 2) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE decided (media_id INTEGER PRIMARY KEY, status TEXT NOT NULL, at INTEGER NOT NULL)")
         db.execSQL(
             "CREATE TABLE queue (media_id INTEGER PRIMARY KEY, uri TEXT NOT NULL, name TEXT NOT NULL, mime TEXT NOT NULL, size INTEGER NOT NULL, " +
                 "taken INTEGER NOT NULL, duration INTEGER NOT NULL, width INTEGER NOT NULL, height INTEGER NOT NULL, tags TEXT NOT NULL, folders TEXT NOT NULL, " +
-                "state TEXT NOT NULL, server_id INTEGER NOT NULL DEFAULT 0, error TEXT, deleted INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL)"
+                "state TEXT NOT NULL, server_id INTEGER NOT NULL DEFAULT 0, error TEXT, deleted INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, " +
+                "faces TEXT NOT NULL DEFAULT '')"
         )
+        createAnalysis(db)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {}
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE queue ADD COLUMN faces TEXT NOT NULL DEFAULT ''")
+            createAnalysis(db)
+        }
+    }
+
+    /** Résultats de l'analyse des visages, pour ne jamais analyser deux fois la même photo. */
+    private fun createAnalysis(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS analysis (media_id INTEGER PRIMARY KEY, result TEXT NOT NULL, at INTEGER NOT NULL)")
+    }
+
+    fun analysisFor(ids: Collection<Long>): HashMap<Long, String> {
+        val out = HashMap<Long, String>()
+        if (ids.isEmpty()) return out
+        ids.chunked(500).forEach { part ->
+            readableDatabase.rawQuery("SELECT media_id, result FROM analysis WHERE media_id IN (" + part.joinToString(",") + ")", null).use { c ->
+                while (c.moveToNext()) out[c.getLong(0)] = c.getString(1)
+            }
+        }
+        return out
+    }
+
+    fun saveAnalysis(id: Long, result: String) {
+        writableDatabase.insertWithOnConflict("analysis", null, ContentValues().apply {
+            put("media_id", id); put("result", result); put("at", System.currentTimeMillis())
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+    }
 
     fun decidedIds(): HashSet<Long> {
         val set = HashSet<Long>()
@@ -43,7 +73,7 @@ class LocalDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "phototr
         return set
     }
 
-    fun keep(m: MediaItem, tagIds: List<Int>, folderIds: List<Int>) {
+    fun keep(m: MediaItem, tagIds: List<Int>, folderIds: List<Int>, faces: String = "") {
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -53,7 +83,7 @@ class LocalDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "phototr
             db.insertWithOnConflict("queue", null, ContentValues().apply {
                 put("media_id", m.id); put("uri", m.uri.toString()); put("name", m.name); put("mime", m.mime); put("size", m.size)
                 put("taken", m.takenMs); put("duration", m.durationMs); put("width", m.width); put("height", m.height)
-                put("tags", tagIds.joinToString(",")); put("folders", folderIds.joinToString(","))
+                put("tags", tagIds.joinToString(",")); put("folders", folderIds.joinToString(",")); put("faces", faces)
                 put("state", "pending"); put("at", System.currentTimeMillis())
             }, SQLiteDatabase.CONFLICT_REPLACE)
             db.setTransactionSuccessful()
@@ -75,12 +105,12 @@ class LocalDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "phototr
 
     fun pending(): List<QueueItem> {
         val out = ArrayList<QueueItem>()
-        readableDatabase.rawQuery("SELECT media_id, uri, name, mime, size, taken, duration, width, height, tags, folders, state, server_id, error FROM queue WHERE state <> 'done' ORDER BY taken", null).use { c ->
+        readableDatabase.rawQuery("SELECT media_id, uri, name, mime, size, taken, duration, width, height, tags, folders, state, server_id, error, faces FROM queue WHERE state <> 'done' ORDER BY taken", null).use { c ->
             while (c.moveToNext()) {
                 out.add(
                     QueueItem(
                         c.getLong(0), Uri.parse(c.getString(1)), c.getString(2), c.getString(3), c.getLong(4), c.getLong(5), c.getLong(6),
-                        c.getInt(7), c.getInt(8), c.getString(9), c.getString(10), c.getString(11), c.getInt(12), c.getString(13)
+                        c.getInt(7), c.getInt(8), c.getString(9), c.getString(10), c.getString(11), c.getInt(12), c.getString(13), c.getString(14) ?: ""
                     )
                 )
             }

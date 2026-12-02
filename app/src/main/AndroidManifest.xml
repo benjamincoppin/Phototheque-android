@@ -37,6 +37,7 @@
         <activity android:name=".ViewerActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout" />
         <activity android:name=".UploadActivity" android:exported="false" />
         <activity android:name=".AlbumsActivity" android:exported="false" />
+        <activity android:name=".TriActivity" android:exported="false" />
         <activity android:name=".AlbumActivity" android:exported="false" />
         <activity android:name=".SettingsActivity" android:exported="true">
             <!-- Ouvert depuis le site : phototheque://settings -->

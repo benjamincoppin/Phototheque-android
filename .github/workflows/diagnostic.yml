@@ -25,6 +25,13 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
+      - name: Reconnaissance des visages pour le test (face-api)
+        run: |
+          mkdir -p /tmp/fa && cd /tmp/fa && npm pack @vladmandic/face-api@1.7.15 > /dev/null && tar xzf vladmandic-face-api-1.7.15.tgz
+          mkdir -p $GITHUB_WORKSPACE/scripts/testsite/assets/face-api/model
+          cp package/dist/face-api.js $GITHUB_WORKSPACE/scripts/testsite/assets/face-api/
+          cd package/model && cp ssd_mobilenetv1_model* face_landmark_68_model* face_recognition_model* age_gender_model* tiny_face_detector_model* $GITHUB_WORKSPACE/scripts/testsite/assets/face-api/model/
+          ls -la $GITHUB_WORKSPACE/scripts/testsite/assets/face-api/model
       - name: Lancer l'appli sur un émulateur
         uses: reactivecircus/android-emulator-runner@v2
         with:

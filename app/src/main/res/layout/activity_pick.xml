@@ -13,13 +13,16 @@
             <TextView android:id="@+id/count" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:textColor="@color/muted" android:textSize="13sp" />
         </LinearLayout>
+        <TextView android:id="@+id/btnPeriod" android:layout_width="wrap_content" android:layout_height="48dp"
+            android:gravity="center" android:paddingStart="8dp" android:paddingEnd="8dp" android:text="Période…"
+            android:textColor="@color/blue" android:background="?attr/selectableItemBackgroundBorderless" />
         <TextView android:id="@+id/btnClear" android:layout_width="wrap_content" android:layout_height="48dp"
-            android:gravity="center" android:paddingStart="8dp" android:paddingEnd="8dp" android:text="Tout désélectionner"
+            android:gravity="center" android:paddingStart="8dp" android:paddingEnd="8dp" android:text="Aucune"
             android:textColor="@color/blue" android:background="?attr/selectableItemBackgroundBorderless" />
     </LinearLayout>
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
         android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingBottom="8dp"
-        android:text="Touche pour sélectionner. Appui long : toute la journée." android:textColor="@color/muted" android:textSize="12sp" />
+        android:text="Touche pour sélectionner. Appui long : toute la journée. « Période… » : des centaines d’un coup. Elles seront ensuite triées automatiquement." android:textColor="@color/muted" android:textSize="12sp" />
     <GridView android:id="@+id/grid" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
         android:columnWidth="104dp" android:horizontalSpacing="3dp" android:verticalSpacing="3dp"
         android:numColumns="auto_fit" android:stretchMode="columnWidth" android:paddingStart="3dp" android:paddingEnd="3dp"
@@ -28,5 +31,5 @@
         android:gravity="center" android:padding="24dp" android:textColor="@color/muted" android:visibility="gone" />
     <com.google.android.material.button.MaterialButton android:id="@+id/btnGo" style="@style/BigButton"
         android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_margin="16dp"
-        android:enabled="false" android:text="Taguer et envoyer" />
+        android:enabled="false" android:text="Trier et envoyer" />
 </LinearLayout>

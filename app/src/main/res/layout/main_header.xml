@@ -97,9 +97,15 @@
     <TextView android:id="@+id/server" android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:layout_marginTop="16dp" android:textColor="@color/muted" android:textSize="12sp" />
 
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_marginTop="26dp" android:text="Ma photothèque" android:textColor="@color/text"
-        android:textSize="20sp" android:textStyle="bold" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="26dp" android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="Ma photothèque" android:textColor="@color/text"
+            android:textSize="20sp" android:textStyle="bold" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnSelect" style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Sélectionner" android:textColor="@color/blue" />
+    </LinearLayout>
     <com.google.android.material.chip.ChipGroup android:id="@+id/sortGroup" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:layout_marginTop="8dp"
         app:singleSelection="true" app:selectionRequired="true">
