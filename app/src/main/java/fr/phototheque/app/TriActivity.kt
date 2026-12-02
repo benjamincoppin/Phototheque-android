@@ -427,7 +427,7 @@ class TriActivity : AppCompatActivity() {
         fun chip(label: String, on: Boolean, maybe: Boolean, click: () -> Unit) = Chip(this).apply {
             text = label; textSize = 11f
             chipMinHeight = dp(26f).toFloat()
-            ensureMinTouchTargetSize = false
+            setEnsureMinTouchTargetSize(false)
             setChipBackgroundColorResource(if (on) R.color.blue else R.color.surface2)
             setTextColor(color(if (on) R.color.on_blue else if (maybe) R.color.orange else R.color.text))
             chipStrokeWidth = if (on) 0f else dp(1f).toFloat()
