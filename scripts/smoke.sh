@@ -37,10 +37,11 @@ adb shell am force-stop $PKG
 adb shell am start -W -n $PKG/.MainActivity
 sleep 8
 adb exec-out screencap -p > shot-1-accueil.png
-adb shell input swipe 540 1800 540 700 600
+SIZE=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+'); W=${SIZE%x*}; H=${SIZE#*x}; echo "Écran $W x $H"
+adb shell input swipe $((W/2)) $((H*8/10)) $((W/2)) $((H*3/10)) 700
 sleep 3
 adb exec-out screencap -p > shot-2-accueil-albums.png
-adb shell input swipe 540 1800 540 900 600
+adb shell input swipe $((W/2)) $((H*8/10)) $((W/2)) $((H*3/10)) 700
 sleep 3
 adb exec-out screencap -p > shot-3-accueil-bas.png
 adb shell am start -W -n $PKG/.AlbumsActivity

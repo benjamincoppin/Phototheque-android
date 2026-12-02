@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Version de test uniquement : autorise le faux serveur local (http) de l'émulateur. La version publiée n'est pas concernée. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:usesCleartextTraffic="true" />
+<!-- Version de test uniquement : autorise le faux serveur local (http) de l'émulateur
+     et l'ouverture directe des écrans par le script de test. La version publiée n'est pas concernée. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application android:usesCleartextTraffic="true">
+        <activity android:name="fr.phototheque.app.AlbumsActivity" android:exported="true" tools:replace="android:exported" />
+        <activity android:name="fr.phototheque.app.AlbumActivity" android:exported="true" tools:replace="android:exported" />
+    </application>
 </manifest>
