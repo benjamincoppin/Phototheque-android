@@ -11,7 +11,9 @@
       const refs = await api('faces/refs');
       await TriageCore.init(TRI.models, refs);
       ok = true;
-      bridge.ready(JSON.stringify({ ok: true, people: TriageCore.knownPeople(),
+      let gpu = '';
+      try { gpu = faceapi.tf.getBackend() + (faceapi.tf.getBackend() === 'webgl' ? ' f32=' + faceapi.tf.env().getBool('WEBGL_RENDER_FLOAT32_ENABLED') : ''); } catch (e) { gpu = '?'; }
+      bridge.ready(JSON.stringify({ ok: true, people: TriageCore.knownPeople(), backend: gpu,
         tags: (refs.tags || []).map((t) => ({ id: Number(t.id), name: t.name, kind: t.kind, color: t.color })) }));
     } catch (e) {
       bridge.ready(JSON.stringify({ ok: false, error: e.message || String(e) }));
@@ -32,7 +34,7 @@
       if (!ok) throw new Error('analyse indisponible');
       const img = await loadImage(src);
       const r = await TriageCore.analyze(img, img.naturalWidth, img.naturalHeight, takenMs || null);
-      bridge.result(key, JSON.stringify({ ok: true, people: r.people, faces: r.faces }));
+      bridge.result(key, JSON.stringify({ ok: true, people: r.people, faces: r.faces, w: img.naturalWidth, h: img.naturalHeight, raw: r.raw }));
     } catch (e) {
       bridge.result(key, JSON.stringify({ ok: false, error: e.message || String(e) }));
     }

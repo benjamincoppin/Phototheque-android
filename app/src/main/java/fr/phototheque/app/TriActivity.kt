@@ -33,7 +33,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.progressindicator.LinearProgressIndicator
@@ -423,15 +422,20 @@ class TriActivity : AppCompatActivity() {
 
     /** Prénoms suggérés (cochés ✓ ou à confirmer ?), tags ajoutés à la main, et « + ». */
     private fun chips(it: Item, onChange: () -> Unit): ChipGroup {
-        val g = ChipGroup(this).apply { chipSpacingHorizontal = dp(4f); chipSpacingVertical = 0; setPadding(0, dp(2f), 0, 0) }
-        fun chip(label: String, on: Boolean, maybe: Boolean, click: () -> Unit) = Chip(this).apply {
-            text = label; textSize = 11f
-            chipMinHeight = dp(26f).toFloat()
-            setEnsureMinTouchTargetSize(false)
-            setChipBackgroundColorResource(if (on) R.color.blue else R.color.surface2)
+        val g = ChipGroup(this).apply { chipSpacingHorizontal = dp(4f); chipSpacingVertical = dp(3f); setPadding(0, dp(3f), 0, 0) }
+        // Petites étiquettes compactes (les puces Material sont trop larges pour une demi-colonne)
+        fun chip(label: String, on: Boolean, maybe: Boolean, click: () -> Unit) = TextView(this).apply {
+            text = label; textSize = 11.5f; typeface = Typeface.DEFAULT_BOLD
+            maxLines = 1
+            setPadding(dp(7f), dp(3f), dp(7f), dp(3f))
             setTextColor(color(if (on) R.color.on_blue else if (maybe) R.color.orange else R.color.text))
-            chipStrokeWidth = if (on) 0f else dp(1f).toFloat()
-            setChipStrokeColorResource(if (maybe) R.color.orange else R.color.line)
+            background = GradientDrawable().apply {
+                cornerRadius = dp(12f).toFloat()
+                setColor(color(if (on) R.color.blue else R.color.surface2))
+                if (!on) setStroke(dp(1f), color(if (maybe) R.color.orange else R.color.line))
+            }
+            minHeight = dp(26f)
+            gravity = Gravity.CENTER
             setOnClickListener { click() }
         }
         it.faces.forEach { f ->

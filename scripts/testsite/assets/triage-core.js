@@ -55,7 +55,8 @@
    */
   async function analyze(src, w, h, takenMs) {
     const canvas = toCanvas(src, w, h, MAX_SIDE);
-    const raw = await confirmFaces(canvas, await FaceCore.detect(canvas));
+    const all = await FaceCore.detect(canvas);
+    const raw = await confirmFaces(canvas, all);
     raw.forEach((f) => (f.t = takenMs || NaN));
     const assigned = matcher && matcher.size ? matcher.assignPhoto(raw) : raw.map(() => ({ sug: null, alt: null, score: null }));
     const faces = raw.map((f, i) => {
@@ -66,7 +67,8 @@
         sug: a.sug || null, alt: a.alt || null, score: a.score, sure,
       };
     });
-    return { faces, people: faces.length > 0 };
+    // raw : scores bruts de détection (diagnostic)
+    return { faces, people: faces.length > 0, raw: all.map((f) => f.conf) };
   }
 
   const round = (v) => Math.round(v * 10000) / 10000;

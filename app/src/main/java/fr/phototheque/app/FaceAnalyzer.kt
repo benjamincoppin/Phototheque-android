@@ -82,7 +82,9 @@ class FaceAnalyzer(private val activity: AppCompatActivity, private val host: Fr
                 val key = path.removePrefix("/__pt_local/").removeSuffix(".jpg")
                 val uri = images.remove(key) ?: return WebResourceResponse("text/plain", "utf-8", 404, "Introuvable", emptyMap(), ByteArrayInputStream(ByteArray(0)))
                 // Image réduite (1280 px), décodée par Android : HEIC compris
-                val bytes = MediaRepo.jpeg(MediaRepo.thumbnail(activity, uri, 1280), 88)
+                val bmp = MediaRepo.thumbnail(activity, uri, 1280)
+                android.util.Log.i("PhotoTri", "image $key : ${bmp?.width}x${bmp?.height} ($uri)")
+                val bytes = MediaRepo.jpeg(bmp, 88)
                     ?: return WebResourceResponse("text/plain", "utf-8", 404, "Illisible", emptyMap(), ByteArrayInputStream(ByteArray(0)))
                 return WebResourceResponse("image/jpeg", null, 200, "OK", mapOf("Cache-Control" to "no-store"), ByteArrayInputStream(bytes))
             }
@@ -118,6 +120,7 @@ class FaceAnalyzer(private val activity: AppCompatActivity, private val host: Fr
     private inner class Bridge {
         @JavascriptInterface
         fun ready(json: String) {
+            android.util.Log.i("PhotoTri", "prêt : " + json.take(300))
             val r = try {
                 val o = JSONObject(json)
                 val arr = o.optJSONArray("tags") ?: JSONArray()
@@ -130,6 +133,7 @@ class FaceAnalyzer(private val activity: AppCompatActivity, private val host: Fr
 
         @JavascriptInterface
         fun result(key: String, json: String) {
+            android.util.Log.i("PhotoTri", "résultat $key : " + json.replace(Regex("\"d\":\"[^\"]+\""), "\"d\":\"…\"").take(400))
             pending[key]?.complete(json)
         }
     }
