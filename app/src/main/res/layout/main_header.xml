@@ -79,6 +79,24 @@
     <TextView android:id="@+id/server" android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:layout_marginTop="16dp" android:textColor="@color/muted" android:textSize="12sp" />
 
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="26dp" android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="Albums" android:textColor="@color/text" android:textSize="20sp" android:textStyle="bold" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnAlbums" style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Tout voir" android:textColor="@color/blue" />
+    </LinearLayout>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Personnes, dossiers et tags" android:textColor="@color/muted" android:textSize="13sp" />
+    <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="10dp" android:scrollbars="none" android:clipToPadding="false">
+        <LinearLayout android:id="@+id/albumStrip" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+    <TextView android:id="@+id/albumEmpty" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" android:textColor="@color/muted" android:textSize="13sp" android:visibility="gone" />
+
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:layout_marginTop="26dp" android:text="Ma photothèque" android:textColor="@color/text"
         android:textSize="20sp" android:textStyle="bold" />

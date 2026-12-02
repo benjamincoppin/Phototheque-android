@@ -4,12 +4,16 @@ set -x
 APK=app/build/outputs/apk/debug/app-debug.apk
 PKG=fr.phototheque.app
 adb install -r -g "$APK"
+# Faux serveur local, joignable depuis l'émulateur à l'adresse 10.0.2.2
+php -S 0.0.0.0:8111 scripts/fakeapi.php > fakeapi.log 2>&1 &
+sleep 1
+curl -s http://127.0.0.1:8111/api/stats || true
 adb logcat -c
 # Réglages simulés (connexion déjà faite)
 cat > /tmp/phototheque.xml <<'X'
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map>
-    <string name="server">https://photos.example.invalid</string>
+    <string name="server">http://10.0.2.2:8111</string>
     <string name="token">test</string>
     <long name="baseline" value="0" />
 </map>
@@ -28,6 +32,30 @@ adb shell am start -W -n $PKG/.ViewerActivity
 sleep 4
 adb shell am start -W -n $PKG/.MainActivity
 sleep 6
+# Captures d'écran : accueil (section Albums), tous les albums, un album
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/.MainActivity
+sleep 8
+adb exec-out screencap -p > shot-1-accueil.png
+adb shell input swipe 540 1800 540 700 600
+sleep 3
+adb exec-out screencap -p > shot-2-accueil-albums.png
+adb shell input swipe 540 1800 540 900 600
+sleep 3
+adb exec-out screencap -p > shot-3-accueil-bas.png
+adb shell am start -W -n $PKG/.AlbumsActivity
+sleep 6
+adb exec-out screencap -p > shot-4-albums.png
+adb shell am start -W -n $PKG/.AlbumActivity --ei album_id 1 --ez album_folder false --es album_name Jeanne
+sleep 6
+adb exec-out screencap -p > shot-5-album-jeanne.png
+adb shell am start -W -n $PKG/.AlbumActivity --ei album_id 1 --ez album_folder true --es album_name "Vacances"
+sleep 6
+adb exec-out screencap -p > shot-6-dossier.png
+adb shell am start -W -n $PKG/.AlbumActivity --ei album_id 3 --ez album_folder true --es album_name "Dossier vide"
+sleep 4
+adb exec-out screencap -p > shot-7-dossier-vide.png
+cp fakeapi.log logcat-fakeapi.txt || true
 adb logcat -d -v time > logcat-complet.txt
 grep -E "AndroidRuntime|FATAL|fr.phototheque" -A40 logcat-complet.txt > logcat-erreurs.txt || echo "aucune erreur" > logcat-erreurs.txt
 exit 0

@@ -39,6 +39,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ls -la logcat*.txt || true
+          ls -la logcat*.txt shot*.png || true
           gh release delete diagnostic --yes --cleanup-tag || true
-          gh release create diagnostic logcat*.txt --prerelease --title "Diagnostic" --notes "Journal de démarrage" --target diagnostic
+          gh release create diagnostic logcat*.txt shot*.png --prerelease --title "Diagnostic" --notes "Journal de démarrage" --target diagnostic

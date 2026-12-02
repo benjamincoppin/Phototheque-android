@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.ImageButton
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -80,6 +81,7 @@ class MainActivity : AppCompatActivity() {
         h<MaterialButton>(R.id.btnSort).setOnClickListener { startActivity(Intent(this, SortActivity::class.java)) }
         h<MaterialButton>(R.id.btnPick).setOnClickListener { startActivity(Intent(this, PickActivity::class.java)) }
         h<MaterialButton>(R.id.btnResume).setOnClickListener { startActivity(Intent(this, UploadActivity::class.java)) }
+        h<MaterialButton>(R.id.btnAlbums).setOnClickListener { startActivity(Intent(this, AlbumsActivity::class.java)) }
         h<MaterialButton>(R.id.btnGallery).setOnClickListener { startActivity(Intent(this, GalleryActivity::class.java)) }
         h<MaterialButton>(R.id.btnMap).setOnClickListener { startActivity(Intent(this, GalleryActivity::class.java).putExtra("next", "/map")) }
         h<TextView>(R.id.permWarning).setOnClickListener { requestPerms() }
@@ -113,8 +115,35 @@ class MainActivity : AppCompatActivity() {
         if (Prefs.isLoggedIn && ::header.isInitialized) {
             refresh()
             // Ne recharge la grille que si nécessaire, pour garder la position de défilement
-            if (adapter.items.isEmpty() || LibraryState.changed || System.currentTimeMillis() - lastLoad > 60_000) reloadLibrary()
+            if (adapter.items.isEmpty() || LibraryState.changed || System.currentTimeMillis() - lastLoad > 60_000) { reloadLibrary(); loadAlbums() }
             LibraryState.changed = false
+        }
+    }
+
+    // ---------- Albums (personnes, dossiers, tags) ----------
+
+    private fun loadAlbums() {
+        val strip = h<LinearLayout>(R.id.albumStrip)
+        val empty = h<TextView>(R.id.albumEmpty)
+        lifecycleScope.launch {
+            val all = try { Api.albums() } catch (_: Exception) { return@launch }
+            strip.removeAllViews()
+            val ordered = AlbumUi.sections(all).flatMap { it.second }
+            empty.visibility = if (ordered.isEmpty()) View.VISIBLE else View.GONE
+            empty.text = "Aucun album pour l’instant. Ajoute des tags ou des dossiers à tes photos (appui long sur une photo)."
+            val w = AlbumUi.dp(this@MainActivity, 104f)
+            val gap = AlbumUi.dp(this@MainActivity, 10f)
+            for (a in ordered.take(15)) {
+                val card = AlbumUi.card(this@MainActivity, a, w) { AlbumUi.open(this@MainActivity, it) }
+                strip.addView(card, LinearLayout.LayoutParams(w, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = gap })
+            }
+            if (ordered.size > 15) {
+                val more = MaterialButton(this@MainActivity, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                    text = "Tous les albums (${ordered.size})"
+                    setOnClickListener { startActivity(Intent(this@MainActivity, AlbumsActivity::class.java)) }
+                }
+                strip.addView(more, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, w).apply { gravity = android.view.Gravity.TOP })
+            }
         }
     }
 

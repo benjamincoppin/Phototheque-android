@@ -15,6 +15,8 @@ class ApiException(message: String, val code: Int = 0) : IOException(message)
 
 data class NamedItem(val id: Int, val name: String, val color: String = "", val kind: String = "person")
 
+data class Album(val id: Int, val name: String, val isFolder: Boolean, val kind: String, val color: String, val count: Int, val cover: Int?)
+
 data class Meta(val folders: List<NamedItem>, val tags: List<NamedItem>)
 
 class FilePart(val field: String, val filename: String, val mime: String, val bytes: ByteArray)
@@ -85,6 +87,27 @@ object Api {
         val folders = j.getJSONArray("folders").let { a -> (0 until a.length()).map { val o = a.getJSONObject(it); NamedItem(o.getInt("id"), o.getString("name")) } }
         val tags = j.getJSONArray("tags").let { a -> (0 until a.length()).map { val o = a.getJSONObject(it); NamedItem(o.getInt("id"), o.getString("name"), o.optString("color"), o.optString("kind", "person")) } }
         Meta(folders, tags)
+    }
+
+    /** Dossiers et tags avec leur nombre de photos et une couverture. */
+    suspend fun albums(): List<Album> = withContext(Dispatchers.IO) {
+        try {
+            val j = call("GET", "/albums")
+            fun list(key: String, isFolder: Boolean) = j.getJSONArray(key).let { a ->
+                (0 until a.length()).map {
+                    val o = a.getJSONObject(it)
+                    Album(o.getInt("id"), o.getString("name"), isFolder, o.optString("kind", "person"), o.optString("color"),
+                        o.optInt("n", 0), if (o.isNull("cover")) null else o.getInt("cover"))
+                }
+            }
+            list("tags", false) + list("folders", true)
+        } catch (e: ApiException) {
+            if (e.code != 404) throw e
+            // Site pas encore mis à jour : liste simple, sans nombre ni couverture
+            val m = meta()
+            m.tags.map { Album(it.id, it.name, false, it.kind, it.color, -1, null) } +
+                m.folders.map { Album(it.id, it.name, true, "folder", "", -1, null) }
+        }
     }
 
     suspend fun createFolder(name: String): Int = withContext(Dispatchers.IO) {
