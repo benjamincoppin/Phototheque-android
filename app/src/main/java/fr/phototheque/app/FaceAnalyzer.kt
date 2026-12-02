@@ -82,7 +82,7 @@ class FaceAnalyzer(private val activity: AppCompatActivity, private val host: Fr
                 val key = path.removePrefix("/__pt_local/").removeSuffix(".jpg")
                 val uri = images.remove(key) ?: return WebResourceResponse("text/plain", "utf-8", 404, "Introuvable", emptyMap(), ByteArrayInputStream(ByteArray(0)))
                 // Image réduite (1280 px), décodée par Android : HEIC compris
-                val bmp = MediaRepo.thumbnail(activity, uri, 1280)
+                val bmp = MediaRepo.decodeScaled(activity, uri, 1280)
                 android.util.Log.i("PhotoTri", "image $key : ${bmp?.width}x${bmp?.height} ($uri)")
                 val bytes = MediaRepo.jpeg(bmp, 88)
                     ?: return WebResourceResponse("text/plain", "utf-8", 404, "Illisible", emptyMap(), ByteArrayInputStream(ByteArray(0)))

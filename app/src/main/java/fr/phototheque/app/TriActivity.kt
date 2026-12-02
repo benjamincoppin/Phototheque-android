@@ -505,7 +505,7 @@ class TriActivity : AppCompatActivity() {
             img.setImageDrawable(null)
             val target = cur
             lifecycleScope.launch {
-                val b = withContext(Dispatchers.IO) { MediaRepo.thumbnail(this@TriActivity, target.m.uri, 1600) }
+                val b = withContext(Dispatchers.IO) { MediaRepo.decodeScaled(this@TriActivity, target.m.uri, 1600, target.m.isVideo) }
                 if (cur === target) img.setImageBitmap(b)
             }
             chipBox.removeAllViews()

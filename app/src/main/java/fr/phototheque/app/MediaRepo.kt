@@ -128,6 +128,27 @@ object MediaRepo {
         null
     }
 
+    /**
+     * Photo décodée en taille réduite (côté le plus long ≤ maxSide), orientation et HEIC compris.
+     * loadThumbnail renvoie parfois des images minuscules : on décode nous-mêmes les photos.
+     */
+    fun decodeScaled(ctx: Context, uri: Uri, maxSide: Int, isVideo: Boolean = false): Bitmap? {
+        if (!isVideo) {
+            try {
+                val src = android.graphics.ImageDecoder.createSource(ctx.contentResolver, uri)
+                val bmp = android.graphics.ImageDecoder.decodeBitmap(src) { decoder, info, _ ->
+                    val w = info.size.width
+                    val h = info.size.height
+                    val r = minOf(1.0, maxSide.toDouble() / maxOf(w, h))
+                    if (r < 1.0) decoder.setTargetSize(maxOf(1, (w * r).toInt()), maxOf(1, (h * r).toInt()))
+                    decoder.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
+                }
+                return bmp
+            } catch (_: Exception) { /* repli sur la miniature système */ }
+        }
+        return thumbnail(ctx, uri, maxSide)
+    }
+
     fun jpeg(bmp: Bitmap?, quality: Int = 82): ByteArray? {
         if (bmp == null) return null
         val out = ByteArrayOutputStream()

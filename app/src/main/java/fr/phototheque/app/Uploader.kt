@@ -115,8 +115,9 @@ object Uploader {
         }
         if (sent == 0) throw ApiException("Fichier vide")
 
-        val thumb = MediaRepo.jpeg(MediaRepo.thumbnail(ctx, item.uri, 480), 78)
-        val preview = MediaRepo.jpeg(MediaRepo.thumbnail(ctx, item.uri, 1600), 84)
+        val isVideo = item.mime.startsWith("video/")
+        val thumb = MediaRepo.jpeg(MediaRepo.decodeScaled(ctx, item.uri, 480, isVideo), 78)
+        val preview = MediaRepo.jpeg(MediaRepo.decodeScaled(ctx, item.uri, 1600, isVideo), 84)
         val files = ArrayList<FilePart>()
         if (thumb != null) files.add(FilePart("thumb", "thumb.jpg", "image/jpeg", thumb))
         if (preview != null) files.add(FilePart("preview", "preview.jpg", "image/jpeg", preview))
