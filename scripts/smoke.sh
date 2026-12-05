@@ -63,6 +63,12 @@ tap_text() {  # touche l'élément affichant ce texte
   set -- $B
   [ -n "$4" ] && adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
 }
+tap_contains() {  # touche le premier élément dont le texte contient ce morceau
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+  B=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -F "$1" | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | head -1 | grep -oE '[0-9]+')
+  set -- $B
+  [ -n "$4" ] && adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+}
 adb shell mkdir -p /sdcard/Pictures/Test
 for f in scripts/testsite/photos/*; do
   adb push "$f" /sdcard/Pictures/Test/
@@ -71,12 +77,23 @@ done
 sleep 5
 adb shell content query --uri content://media/external/images/media --projection _display_name | tail -8
 adb shell am start -W -n $PKG/.TriActivity
-sleep 25
-adb exec-out screencap -p > shot-8-tri-debut.png
-sleep 60
-adb exec-out screencap -p > shot-9-tri-1min.png
-sleep 90
-adb exec-out screencap -p > shot-10-tri-fin.png
+sleep 40
+adb exec-out screencap -p > shot-8-tri-photo1.png
+# Balayage vers la droite (garder)
+adb shell input swipe $((W/4)) $((H*45/100)) $((W*95/100)) $((H*45/100)) 350
+sleep 3
+adb exec-out screencap -p > shot-9-tri-photo2.png
+# Balayage vers la gauche (écarter)
+adb shell input swipe $((W*3/4)) $((H*45/100)) $((W*5/100)) $((H*45/100)) 350
+sleep 120
+adb exec-out screencap -p > shot-10-tri-photo3.png
+tap_contains "Trier automatiquement"
+sleep 2
+adb exec-out screencap -p > shot-10b-tri-auto.png
+tap_text "Trier"
+sleep 3
+adb exec-out screencap -p > shot-10c-tri-resume.png
+adb logcat -d -s PhotoTri:I | tail -20 > logcat-tri.txt || true
 # Album « À taguer » et sélection multiple
 adb shell am start -W -n $PKG/.AlbumActivity --ei album_id 0 --ez album_untagged true --es album_name Taguer
 sleep 6
