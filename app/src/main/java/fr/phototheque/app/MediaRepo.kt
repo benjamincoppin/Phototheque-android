@@ -145,8 +145,34 @@ object MediaRepo {
                 }
                 return bmp
             } catch (_: Exception) { /* repli sur la miniature système */ }
+        } else {
+            videoFrame(ctx, uri, maxSide)?.let { return it }
         }
         return thumbnail(ctx, uri, maxSide)
+    }
+
+    /** Image extraite d'une vidéo (vers 1 s), orientation comprise. */
+    fun videoFrame(ctx: Context, uri: Uri, maxSide: Int): Bitmap? {
+        val r = android.media.MediaMetadataRetriever()
+        return try {
+            r.setDataSource(ctx, uri)
+            val dur = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            val at = if (dur > 2000) 1_000_000L else 0L
+            r.getScaledFrameAtTime(at, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC, maxSide, maxSide)
+                ?: r.getFrameAtTime(at)
+        } catch (_: Exception) { null } finally { try { r.release() } catch (_: Exception) { } }
+    }
+
+    /** Largeur et hauteur affichées d'une vidéo (rotation comprise). */
+    fun videoSize(ctx: Context, uri: Uri): Pair<Int, Int>? {
+        val r = android.media.MediaMetadataRetriever()
+        return try {
+            r.setDataSource(ctx, uri)
+            val w = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: return null
+            val h = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: return null
+            val rot = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+            if (rot == 90 || rot == 270) h to w else w to h
+        } catch (_: Exception) { null } finally { try { r.release() } catch (_: Exception) { } }
     }
 
     fun jpeg(bmp: Bitmap?, quality: Int = 82): ByteArray? {

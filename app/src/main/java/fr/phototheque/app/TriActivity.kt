@@ -87,6 +87,11 @@ class TriActivity : AppCompatActivity() {
     private lateinit var btnSend: MaterialButton
     private lateinit var btnUndo: ImageButton
     private val bitmaps = LruCache<Long, Bitmap>(6)
+    private lateinit var videoView: android.view.TextureView
+    private lateinit var muteBtn: TextView
+    private var player: android.media.MediaPlayer? = null
+    private var playing: Item? = null
+    private var muted = true
 
     private val deleteLauncher = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { res ->
         if (res.resultCode != Activity.RESULT_OK) Toast.makeText(this, "Suppression annulée : les photos écartées restent sur le téléphone.", Toast.LENGTH_LONG).show()
@@ -135,6 +140,7 @@ class TriActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        releasePlayer()
         analyzeJob?.cancel()
         analyzer?.stop()
         super.onDestroy()
@@ -243,12 +249,21 @@ class TriActivity : AppCompatActivity() {
         }
         image = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
         card.addView(image, FrameLayout.LayoutParams(-1, -1))
+        // Aperçu des vidéos : lecture automatique, sans le son, en boucle
+        videoView = android.view.TextureView(this).apply { visibility = View.GONE }
+        card.addView(videoView, FrameLayout.LayoutParams(-1, -1))
+        muteBtn = pill("🔇 Son", Color.parseColor("#B3000000")).apply {
+            textSize = 14f; visibility = View.GONE
+            setPadding(dp(12f), dp(8f), dp(12f), dp(8f))
+            setOnClickListener { muted = !muted; applyVolume() }
+        }
         keepLabel = pill("GARDER ✓", Color.parseColor("#2E9E5B")).apply { textSize = 20f; alpha = 0f; rotation = -12f }
         card.addView(keepLabel, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { setMargins(dp(18f), dp(22f), 0, 0) })
         skipLabel = pill("ÉCARTER ✗", Color.parseColor("#D64545")).apply { textSize = 20f; alpha = 0f; rotation = 12f }
         card.addView(skipLabel, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { setMargins(0, dp(22f), dp(18f), 0) })
         badge = pill("", Color.parseColor("#B3000000"))
         card.addView(badge, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START).apply { setMargins(dp(12f), 0, 0, dp(12f)) })
+        card.addView(muteBtn, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(12f), dp(12f)) })
         sortBox.addView(card, LinearLayout.LayoutParams(-1, 0, 1f).apply { setMargins(dp(14f), dp(2f), dp(14f), dp(8f)) })
         attachSwipe()
 
@@ -405,7 +420,9 @@ class TriActivity : AppCompatActivity() {
         if (isFinishing) return
         updateStatus()
         val it = items.getOrNull(cur)
+        if (playing !== it) stopVideo()
         if (it == null) { showSummary(); return }
+        if (it.m.isVideo && playing !== it) startVideo(it)
         summary.visibility = View.GONE
         sortBox.visibility = View.VISIBLE
         // Image
@@ -417,7 +434,7 @@ class TriActivity : AppCompatActivity() {
         // Proposition automatique
         val people = it.faces.size
         badge.text = when {
-            it.m.isVideo -> "▶ Vidéo"
+            it.m.isVideo -> "▶ Vidéo" + if (it.m.durationMs > 0) " · " + duration(it.m.durationMs) else ""
             !it.done -> "Analyse…"
             people == 1 -> "👤 Personne détectée"
             people > 1 -> "👤 $people personnes détectées"
@@ -436,6 +453,99 @@ class TriActivity : AppCompatActivity() {
         card.contentDescription = it.m.name + ". " + badge.text + ". Balaye à droite pour garder, à gauche pour écarter."
         chipBox.removeAllViews()
         chipBox.addView(chips(it) { showCurrent() })
+    }
+
+    private fun duration(ms: Long): String { val s = ms / 1000; return "%d:%02d".format(s / 60, s % 60) }
+
+    // ---------- Lecture des vidéos ----------
+
+    private fun startVideo(it: Item) {
+        playing = it
+        muteBtn.visibility = View.VISIBLE
+        applyVolume()
+        if (videoView.isAvailable) openPlayer(it) else {
+            videoView.surfaceTextureListener = object : android.view.TextureView.SurfaceTextureListener {
+                override fun onSurfaceTextureAvailable(st: android.graphics.SurfaceTexture, w: Int, h: Int) { playing?.let { p -> openPlayer(p) } }
+                override fun onSurfaceTextureSizeChanged(st: android.graphics.SurfaceTexture, w: Int, h: Int) { fitVideo() }
+                override fun onSurfaceTextureDestroyed(st: android.graphics.SurfaceTexture): Boolean { releasePlayer(); return true }
+                override fun onSurfaceTextureUpdated(st: android.graphics.SurfaceTexture) {}
+            }
+        }
+        videoView.alpha = 0f
+        videoView.visibility = View.VISIBLE
+    }
+
+    private var videoW = 0
+    private var videoH = 0
+
+    private fun openPlayer(it: Item) {
+        releasePlayer()
+        val st = videoView.surfaceTexture ?: return
+        lifecycleScope.launch {
+            val size = withContext(Dispatchers.IO) { MediaRepo.videoSize(this@TriActivity, it.m.uri) }
+            if (playing !== it) return@launch
+            videoW = size?.first ?: 0; videoH = size?.second ?: 0
+            try {
+                val mp = android.media.MediaPlayer()
+                player = mp
+                mp.setSurface(android.view.Surface(st))
+                mp.setDataSource(this@TriActivity, it.m.uri)
+                mp.isLooping = true
+                mp.setOnPreparedListener { p ->
+                    if (player !== p) return@setOnPreparedListener
+                    if (videoW == 0) { videoW = p.videoWidth; videoH = p.videoHeight }
+                    applyVolume()
+                    fitVideo()
+                    p.start()
+                    videoView.animate().alpha(1f).setDuration(150).start()
+                }
+                mp.setOnErrorListener { _, _, _ -> videoView.visibility = View.GONE; true }
+                mp.prepareAsync()
+            } catch (_: Exception) {
+                videoView.visibility = View.GONE
+            }
+        }
+    }
+
+    /** Vidéo entière dans la carte, sans déformation. */
+    private fun fitVideo() {
+        val vw = videoView.width.toFloat(); val vh = videoView.height.toFloat()
+        if (vw <= 0 || vh <= 0 || videoW <= 0 || videoH <= 0) return
+        val s = minOf(vw / videoW, vh / videoH)
+        val m = android.graphics.Matrix()
+        m.setScale(videoW * s / vw, videoH * s / vh, vw / 2, vh / 2)
+        videoView.setTransform(m)
+    }
+
+    private fun applyVolume() {
+        val v = if (muted) 0f else 1f
+        try { player?.setVolume(v, v) } catch (_: Exception) { }
+        muteBtn.text = if (muted) "🔇 Son" else "🔊 Son"
+        muteBtn.contentDescription = if (muted) "Activer le son" else "Couper le son"
+    }
+
+    private fun releasePlayer() {
+        val p = player ?: return
+        player = null
+        try { p.stop() } catch (_: Exception) { }
+        try { p.release() } catch (_: Exception) { }
+    }
+
+    private fun stopVideo() {
+        playing = null
+        releasePlayer()
+        if (::videoView.isInitialized) { videoView.visibility = View.GONE; muteBtn.visibility = View.GONE }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        stopVideo()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Retour sur l'écran : la vidéo affichée repart
+        items.getOrNull(cur)?.let { if (it.m.isVideo && playing == null && sortBox.visibility == View.VISIBLE) startVideo(it) }
     }
 
     private fun loadBitmap(it: Item) {

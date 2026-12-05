@@ -94,6 +94,17 @@ tap_text "Trier"
 sleep 3
 adb exec-out screencap -p > shot-10c-tri-resume.png
 adb logcat -d -s PhotoTri:I | tail -20 > logcat-tri.txt || true
+# Aperçu d'une vidéo dans le tri : on ouvre le tri sur la seule vidéo de test
+adb shell am force-stop $PKG
+VID=$(adb shell content query --uri content://media/external/video/media --projection _id:_display_name | grep VID_test | grep -oE '_id=[0-9]+' | head -1 | cut -d= -f2)
+echo "vidéo de test : $VID"
+if [ -n "$VID" ]; then
+  adb shell am start -W -n $PKG/.TriActivity --ela ids $VID
+  sleep 3
+  adb exec-out screencap -p > shot-12-video-debut.png
+  sleep 4
+  adb exec-out screencap -p > shot-13-video-lecture.png
+fi
 # Album « À taguer » et sélection multiple
 adb shell am start -W -n $PKG/.AlbumActivity --ei album_id 0 --ez album_untagged true --es album_name Taguer
 sleep 6
