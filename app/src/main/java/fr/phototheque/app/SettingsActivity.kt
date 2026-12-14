@@ -75,6 +75,17 @@ class SettingsActivity : AppCompatActivity() {
                 .show()
         }
         findViewById<MaterialButton>(R.id.btnFromToday).setOnClickListener { Prefs.baselineSec = MediaRepo.startOfToday(); showBaseline() }
+        // Export : la page du site, ouverte dans le navigateur (gère bien les gros téléchargements)
+        findViewById<MaterialButton>(R.id.btnExport).setOnClickListener {
+            lifecycleScope.launch {
+                try {
+                    val url = Api.webLoginUrl("/export")
+                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                } catch (e: Exception) {
+                    android.widget.Toast.makeText(this@SettingsActivity, "Serveur injoignable : ${e.message}", android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
+        }
         findViewById<MaterialButton>(R.id.btnRetryIgnored).setOnClickListener {
             LocalDb.get(this).forgetIgnored()
             Toast.makeText(this, "Les éléments ignorés seront reproposés au prochain tri.", Toast.LENGTH_SHORT).show()
